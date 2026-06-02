@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L05 Demo: Spatial Relationships — Spatial Query Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; height: 100vh; display: flex; flex-direction: column; background: #f5f5f5; }
+  .header { background: linear-gradient(135deg, #1a5276, #2980b9); color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 1.2em; font-weight: 600; }
+  .header .subtitle { font-size: 0.85em; opacity: 0.9; }
+  .header .badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 0.8em; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  #map { flex: 1; min-width: 0; }
+  .panel { width: 380px; background: white; overflow-y: auto; border-left: 2px solid #e0e0e0; display: flex; flex-direction: column; }
+  .panel-header { background: #2c3e50; color: white; padding: 16px; text-align: center; }
+  .panel-header h2 { font-size: 1.1em; margin-bottom: 4px; }
+  .panel-header p { font-size: 0.8em; opacity: 0.8; }
+  .control-section { padding: 16px; border-bottom: 1px solid #eee; }
+  .control-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .layer-toggle { display: flex; align-items: center; padding: 6px 0; cursor: pointer; }
+  .layer-toggle input { margin-right: 10px; transform: scale(1.2); cursor: pointer; }
+  .layer-toggle .swatch { width: 20px; height: 14px; border-radius: 3px; margin-right: 8px; border: 1px solid #ccc; display: inline-block; }
+  .layer-toggle label { font-size: 0.9em; cursor: pointer; flex: 1; }
+  .slider-container { padding: 8px 0; }
+  .slider-container input[type=range] { width: 100%; margin: 8px 0; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 0.85em; color: #555; }
+  .question-section { padding: 16px; flex: 1; }
+  .question-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .question { background: #f8f9fa; border-left: 4px solid #2980b9; padding: 12px; margin-bottom: 12px; border-radius: 0 6px 6px 0; }
+  .question .q-number { font-weight: 700; color: #2980b9; font-size: 0.85em; }
+  .question p { font-size: 0.88em; color: #333; margin-top: 4px; line-height: 1.5; }
+  .info-box { background: #eaf2f8; border: 1px solid #2980b9; border-radius: 6px; padding: 12px; margin: 12px 16px; font-size: 0.85em; line-height: 1.5; }
+  .info-box strong { color: #1a5276; }
+  .footer-note { padding: 12px 16px; background: #f0f0f0; font-size: 0.75em; color: #888; text-align: center; border-top: 1px solid #ddd; }
+
+  .stats-bar { display: flex; gap: 6px; padding: 8px 16px; background: #f8f9fa; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .stat { background: white; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px; font-size: 0.75em; }
+  .stat .val { font-weight: 700; color: #2980b9; }
+  .sea-level-value { font-size: 1.2em; font-weight: bold; color: #c0392b; text-align: center; margin: 4px 0; }
+  .buffer-value { font-size: 1.2em; font-weight: bold; color: #e67e22; text-align: center; margin: 4px 0; }
+
+  select.predicate-select { width: 100%; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9em; margin-top: 6px; cursor: pointer; }
+  .predicate-desc { font-size: 0.8em; color: #666; margin-top: 6px; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>ENCN205 — Lecture 05: Spatial Relationships</h1>
+    <div class="subtitle">Interactive Demo: Spatial Query Explorer — New Brighton, Christchurch</div>
+  </div>
+  <div class="badge">~10 min activity</div>
+</div>
+
+<div class="main">
+  <div id="map"></div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Spatial Query Explorer</h2>
+      <p>Apply spatial predicates and buffer queries to explore relationships between layers</p>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat">Near marae: <span class="val" id="statBuffer">—</span></div>
+      <div class="stat">Predicate match: <span class="val" id="statPredicate">—</span></div>
+      <div class="stat">Roads in flood: <span class="val" id="statRoads">—</span></div>
+    </div>
+
+    <div class="control-section">
+      <h3>Marae Buffer Distance</h3>
+      <div class="buffer-value" id="bufferValue">No buffer</div>
+      <div class="slider-container">
+        <input type="range" id="bufferSlider" min="0" max="4" value="0" step="1">
+        <div class="slider-label">
+          <span>0</span><span>200m</span><span>500m</span><span>1km</span><span>2km</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <h3>Sea Level Rise Scenario</h3>
+      <div class="sea-level-value" id="slrValue">Off</div>
+      <div class="slider-container">
+        <input type="range" id="slrSlider" min="0" max="4" value="0" step="1">
+        <div class="slider-label">
+          <span>Off</span><span>0m</span><span>1m</span><span>2m</span><span>3m</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <h3>Spatial Predicate (Buildings vs Flood Zone)</h3>
+      <select class="predicate-select" id="predicateSelect">
+        <option value="none">— Select a predicate —</option>
+        <option value="intersects">Intersects — building touches flood zone</option>
+        <option value="within">Within — building centroid inside flood zone</option>
+        <option value="contains">Contains — flood zone fully inside building</option>
+        <option value="disjoint">Disjoint — building has no contact with flood zone</option>
+      </select>
+      <div class="predicate-desc" id="predicateDesc">Select a spatial predicate above to highlight matching buildings.</div>
+    </div>
+
+    <div class="control-section">
+      <h3>Map Layers</h3>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkCoastline" checked>
+        <span class="swatch" style="background:#27ae60;"></span>
+        <label for="chkCoastline">Coastline</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkRoads" checked>
+        <span class="swatch" style="background:#7f8c8d;"></span>
+        <label for="chkRoads">Roads</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkBuildings" checked>
+        <span class="swatch" style="background:#e67e22;"></span>
+        <label for="chkBuildings">Buildings</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkMarae" checked>
+        <span class="swatch" style="background:#e91e63;"></span>
+        <label for="chkMarae">Marae</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkFlood">
+        <span class="swatch" style="background:#3498db;"></span>
+        <label for="chkFlood">Flood Zone</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkBuffer">
+        <span class="swatch" style="background:#e91e63; opacity:0.4;"></span>
+        <label for="chkBuffer">Marae Buffer</label>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Spatial predicates</strong> describe how two geometries relate: <em>intersects</em> (any overlap), <em>within</em> (one inside another), <em>contains</em> (inverse of within), <em>disjoint</em> (no shared space). These are the building blocks of all GIS analysis.
+    </div>
+
+    <div class="question-section">
+      <h3>Guided Questions</h3>
+
+      <div class="question">
+        <span class="q-number">Q1</span>
+        <p>Set the marae buffer to 200m. How many buildings fall within this buffer? Now try 1km. How does the <strong>buffer operation</strong> transform a point geometry (marae) into an area you can query against?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q2</span>
+        <p>Use the spatial predicate selector. Which predicate would you use to find: (a) all roads that <em>cross</em> the flood zone, (b) all buildings <em>completely inside</em> the flood zone, (c) all marae <em>NOT</em> in the flood zone?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q3</span>
+        <p>What is the difference between <strong>Euclidean distance</strong> and <strong>network distance</strong>? Give an example where using Euclidean distance would significantly underestimate actual travel distance in this area.</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q4</span>
+        <p>You want to find all buildings within 50m of a road <strong>AND</strong> within the 2m flood zone. What sequence of spatial operations would you use?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q5</span>
+        <p>The <strong>adjacency</strong> relationship is about shared boundaries. Looking at the building layer, when would two buildings being adjacent (touching) matter for engineering analysis?</p>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      ENCN205 Applied Data Analysis — GIS Component<br>
+      University of Canterbury | Data: LINZ, Stats NZ
+    </div>
+  </div>
+</div>
+
+<!-- Data files -->
+<script src="data/study_area.js"></script>
+<script src="data/coastline.js"></script>
+<script src="data/roads.js"></script>
+<script src="data/contours.js"></script>
+<script src="data/buildings.js"></script>
+<script src="data/marae.js"></script>
+<script src="data/structures.js"></script>
+<script src="data/flood_zones.js"></script>
+
+<script>
+// ── Map Setup ────────────────────────────────────────────────────────────────
+var map = L.map('map', { preferCanvas: true });
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+}).addTo(map);
+
+map.fitBounds(studyArea.bounds);
+
+// ── Geometry Helpers ─────────────────────────────────────────────────────────
+// Haversine distance between two [lng,lat] coordinate pairs (returns metres)
+function haversine(lng1, lat1, lng2, lat2) {
+  var R = 6371000;
+  var dLat = (lat2 - lat1) * Math.PI / 180;
+  var dLng = (lng2 - lng1) * Math.PI / 180;
+  var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+          Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+          Math.sin(dLng/2)*Math.sin(dLng/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// Get centroid of a GeoJSON polygon feature [lng, lat]
+function getCentroid(feature) {
+  var coords;
+  var geom = feature.geometry;
+  if (geom.type === 'Polygon') {
+    coords = geom.coordinates[0];
+  } else if (geom.type === 'MultiPolygon') {
+    coords = geom.coordinates[0][0];
+  } else {
+    return null;
+  }
+  var lng = 0, lat = 0;
+  for (var i = 0; i < coords.length; i++) { lng += coords[i][0]; lat += coords[i][1]; }
+  return [lng / coords.length, lat / coords.length];
+}
+
+// Min distance from a point [lng,lat] to any vertex in a GeoJSON coastline feature
+function minDistToCoastline(lng, lat) {
+  var minDist = Infinity;
+  coastlineData.features.forEach(function(f) {
+    var rings = [];
+    if (f.geometry.type === 'Polygon') rings = f.geometry.coordinates;
+    else if (f.geometry.type === 'MultiPolygon') f.geometry.coordinates.forEach(function(p){ rings = rings.concat(p); });
+    rings.forEach(function(ring) {
+      for (var i = 0; i < ring.length; i += 3) { // sample every 3rd vertex for performance
+        var d = haversine(lng, lat, ring[i][0], ring[i][1]);
+        if (d < minDist) minDist = d;
+      }
+    });
+  });
+  return minDist;
+}
+
+// Ray-casting point-in-polygon for [lng,lat] against a ring of [lng,lat] coords
+function pointInRing(lng, lat, ring) {
+  var inside = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    var xi = ring[i][0], yi = ring[i][1];
+    var xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// Check if centroid [lng,lat] is inside any polygon of a flood zone GeoJSON FeatureCollection
+// flood zone features are MultiLineString contours — we use a bounding-box approach
+// and check against building centroid vs the axis-aligned bbox of each contour segment
+function buildFloodBBox(floodData) {
+  // Build a bounding box from all flood zone coordinates
+  var minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  if (!floodData || !floodData.features) return null;
+  floodData.features.forEach(function(f) {
+    var lines = [];
+    if (f.geometry.type === 'MultiLineString') lines = f.geometry.coordinates;
+    else if (f.geometry.type === 'LineString') lines = [f.geometry.coordinates];
+    lines.forEach(function(seg) {
+      seg.forEach(function(pt) {
+        if (pt[0] < minLng) minLng = pt[0];
+        if (pt[0] > maxLng) maxLng = pt[0];
+        if (pt[1] < minLat) minLat = pt[1];
+        if (pt[1] > maxLat) maxLat = pt[1];
+      });
+    });
+  });
+  return { minLng: minLng, maxLng: maxLng, minLat: minLat, maxLat: maxLat };
+}
+
+// Approximate "within flood zone" check using bounding box + contour elevation proxy
+// Since flood zones are provided as contour lines (not filled polygons),
+// we check whether a point falls within the convex envelope of the flood contour lines
+// by comparing with a set of sampled points from those lines.
+// For efficiency, we pre-build a grid of sample points from the flood contours.
+var floodSamplePoints = {};
+var SAMPLE_STEP = 5; // sample every Nth point
+
+function buildFloodSamples(level) {
+  if (floodSamplePoints[level]) return;
+  var data = getFloodData(level);
+  if (!data) { floodSamplePoints[level] = []; return; }
+  var pts = [];
+  data.features.forEach(function(f) {
+    var lines = [];
+    if (f.geometry.type === 'MultiLineString') lines = f.geometry.coordinates;
+    else if (f.geometry.type === 'LineString') lines = [f.geometry.coordinates];
+    lines.forEach(function(seg) {
+      for (var i = 0; i < seg.length; i += SAMPLE_STEP) {
+        pts.push(seg[i]);
+      }
+    });
+  });
+  floodSamplePoints[level] = pts;
+}
+
+// Check if point is "within" flood zone: within X metres of any flood contour line point
+// This is an approximation — the flood zone is the area below the contour level
+// We use a simpler approach: compare building centroid elevation via contours
+// Actually, the cleanest approach: use the bounding box of the flood zone lines
+// but also check that the point is in the "inner" region.
+// For this demo, we use elevation-based check: a building centroid is "in" the flood zone
+// if it is within the geographic extent of the flood contour lines AND closer to the coast
+// than those lines. We approximate by: distance to nearest flood line point < threshold,
+// OR use contour elevation data to check if building is at lower elevation.
+
+// Build elevation lookup: for each building centroid, find nearest contour line and its elevation
+// This is expensive for 41k buildings — we do it lazily with a coarser grid
+
+// Simpler final approach: use flood zone bounding box + sub-bbox grid
+// A point is "in" the flood zone if it lies within the geographic bounding box of
+// the flood zone features AND west of the coastline (landward side of contour lines)
+// i.e., the flood contours form the upper-elevation boundary; below them is flooded.
+// We test: is the building centroid's latitude within the latitudinal band of the flood zone
+// AND its longitude within the flood zone's longitudinal extent?
+// This is simplified but works well for this approximately linear coastline.
+
+// Better: use the actual contour data. Build a "flood polygon" by treating contour lines
+// as boundaries and checking which side buildings fall on.
+// For demo purposes, use: building centroid within buffer distance of coast AND below
+// the flood level elevation proxy.
+
+// FINAL APPROACH: Build a simple polygon from the convex hull of the flood zone contour
+// points, then use point-in-polygon. This gives a good approximation.
+
+function convexHull(points) {
+  if (points.length < 3) return points;
+  // Graham scan
+  var start = points.reduce(function(a, b) { return b[1] < a[1] || (b[1] === a[1] && b[0] < a[0]) ? b : a; });
+  var sorted = points.slice().sort(function(a, b) {
+    var angA = Math.atan2(a[1] - start[1], a[0] - start[0]);
+    var angB = Math.atan2(b[1] - start[1], b[0] - start[0]);
+    return angA - angB;
+  });
+  var hull = [];
+  sorted.forEach(function(p) {
+    while (hull.length >= 2) {
+      var a = hull[hull.length-2], b = hull[hull.length-1];
+      var cross = (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]);
+      if (cross <= 0) hull.pop(); else break;
+    }
+    hull.push(p);
+  });
+  return hull;
+}
+
+var floodHulls = {};
+
+function buildFloodHull(level) {
+  if (floodHulls[level] !== undefined) return;
+  var data = getFloodData(level);
+  if (!data || !data.features || data.features.length === 0) {
+    floodHulls[level] = null;
+    return;
+  }
+  var pts = [];
+  data.features.forEach(function(f) {
+    var lines = [];
+    if (f.geometry.type === 'MultiLineString') lines = f.geometry.coordinates;
+    else if (f.geometry.type === 'LineString') lines = [f.geometry.coordinates];
+    lines.forEach(function(seg) {
+      for (var i = 0; i < seg.length; i += 10) pts.push(seg[i]);
+    });
+  });
+  // Add the coastline points on the seaward side to close the polygon
+  coastlineData.features.forEach(function(f) {
+    var rings = [];
+    if (f.geometry.type === 'Polygon') rings = f.geometry.coordinates;
+    else if (f.geometry.type === 'MultiPolygon') f.geometry.coordinates.forEach(function(p){ rings = rings.concat(p); });
+    rings.forEach(function(ring) {
+      for (var i = 0; i < ring.length; i += 5) pts.push(ring[i]);
+    });
+  });
+  floodHulls[level] = convexHull(pts);
+}
+
+function pointInFloodZone(lng, lat, level) {
+  if (!level) return false;
+  buildFloodHull(level);
+  var hull = floodHulls[level];
+  if (!hull || hull.length < 3) return false;
+  return pointInRing(lng, lat, hull);
+}
+
+// ── Flood Zone Data ──────────────────────────────────────────────────────────
+var slrLevels = [0, 1.0, 2.0, 3.0, 4.0];
+
+function getFloodData(level) {
+  if (!level) return null;
+  var key = level.toFixed(1).replace('.', '_');
+  return (typeof floodZonesData !== 'undefined') ? floodZonesData[key] : null;
+}
+
+// ── Layers ───────────────────────────────────────────────────────────────────
+var coastlineLayer = L.geoJSON(coastlineData, {
+  style: { color: '#27ae60', weight: 2, fillColor: '#a8e6cf', fillOpacity: 0.3 }
+}).addTo(map);
+
+var roadsLayer = L.geoJSON(roadsData, {
+  style: { color: '#7f8c8d', weight: 1.5, opacity: 0.8 },
+  onEachFeature: function(f, layer) {
+    layer.bindPopup('<b>Road:</b> ' + (f.properties.name || 'Unnamed'));
+  }
+}).addTo(map);
+
+var maraeIcon = L.divIcon({
+  html: '<div style="background:#e91e63;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 0 4px rgba(0,0,0,0.4);"></div>',
+  className: '', iconSize: [14, 14], iconAnchor: [7, 7]
+});
+
+var maraeLayer = L.geoJSON(maraeData, {
+  pointToLayer: function(f, latlng) { return L.marker(latlng, {icon: maraeIcon}); },
+  onEachFeature: function(f, layer) {
+    layer.bindPopup('<b>Marae:</b> ' + (f.properties.Name || f.properties.name || 'Marae'));
+  }
+}).addTo(map);
+
+// Buildings layer — sample evenly for performance
+var buildingSampleFeats = [];
+var bStep = Math.max(1, Math.floor(buildingsData.features.length / 1500));
+for (var bi = 0; bi < buildingsData.features.length; bi += bStep) {
+  buildingSampleFeats.push(buildingsData.features[bi]);
+}
+var buildingSampleData = { type: 'FeatureCollection', features: buildingSampleFeats };
+
+var buildingsLayer = L.geoJSON(buildingSampleData, {
+  renderer: L.canvas(),
+  style: { color: '#e67e22', weight: 1, fillColor: '#e67e22', fillOpacity: 0.8 }
+}).addTo(map);
+
+var floodLayer = null;
+var bufferLayer = null;
+
+// ── Buffer Distances ─────────────────────────────────────────────────────────
+var bufferDistances = [0, 200, 500, 1000, 2000];
+
+// Pre-compute marae coordinates for buffer checks
+var maraeCoords = maraeData.features.map(function(f) {
+  return f.geometry.coordinates;
+});
+
+function minDistToMarae(lng, lat) {
+  var minDist = Infinity;
+  for (var i = 0; i < maraeCoords.length; i++) {
+    var d = haversine(lng, lat, maraeCoords[i][0], maraeCoords[i][1]);
+    if (d < minDist) minDist = d;
+  }
+  return minDist;
+}
+
+// Pre-compute building centroids once (from sampled data)
+var buildingCentroids = buildingSampleData.features.map(function(f) {
+  return getCentroid(f);
+});
+
+// ── Update Functions ─────────────────────────────────────────────────────────
+var currentBufferDist = 0;
+var currentLevel = 0;
+var currentPredicate = 'none';
+
+function updateFloodLayer() {
+  if (floodLayer) { map.removeLayer(floodLayer); floodLayer = null; }
+  if (!currentLevel) return;
+  var data = getFloodData(currentLevel);
+  if (data) {
+    floodLayer = L.geoJSON(data, {
+      style: { color: '#2471a3', weight: 1.5, fillColor: '#3498db', fillOpacity: 0.35 }
+    });
+    if (document.getElementById('chkFlood').checked) { floodLayer.addTo(map); }
+  }
+}
+
+function updateBufferLayer() {
+  if (bufferLayer) { map.removeLayer(bufferLayer); bufferLayer = null; }
+  if (currentBufferDist === 0) return;
+
+  // Draw buffer as a circle around each marae point
+  bufferLayer = L.layerGroup();
+  maraeData.features.forEach(function(f) {
+    var c = f.geometry.coordinates;
+    L.circle([c[1], c[0]], {
+      radius: currentBufferDist,
+      color: '#e91e63', weight: 2, fillColor: '#e91e63', fillOpacity: 0.12
+    }).addTo(bufferLayer);
+  });
+
+  if (document.getElementById('chkBuffer').checked) bufferLayer.addTo(map);
+}
+
+function updateBuildingColors() {
+  var pred = currentPredicate;
+  var dist = currentBufferDist;
+  var level = currentLevel;
+  var bufferCount = 0;
+  var predicateCount = 0;
+
+  buildingsLayer.eachLayer(function(layer) {
+    var idx = layer.feature ? buildingSampleData.features.indexOf(layer.feature) : -1;
+    if (idx < 0) return;
+    var centroid = buildingCentroids[idx];
+    if (!centroid) return;
+
+    var inBuffer = false;
+    var matchPredicate = false;
+    var inFlood = false;
+
+    if (dist > 0) {
+      inBuffer = minDistToMarae(centroid[0], centroid[1]) <= dist;
+      if (inBuffer) bufferCount++;
+    }
+
+    if (pred !== 'none' && level) {
+      inFlood = pointInFloodZone(centroid[0], centroid[1], level);
+      if (pred === 'intersects' || pred === 'within') {
+        matchPredicate = inFlood;
+      } else if (pred === 'contains') {
+        // "contains" — flood zone polygon fully inside building: very rare, show same as within for demo
+        matchPredicate = inFlood;
+      } else if (pred === 'disjoint') {
+        matchPredicate = !inFlood;
+      }
+      if (matchPredicate) predicateCount++;
+    }
+
+    var color, opacity;
+    if (pred !== 'none' && level) {
+      color = matchPredicate ? '#e74c3c' : (inBuffer && dist > 0 ? '#f39c12' : '#95a5a6');
+      opacity = matchPredicate ? 0.8 : 0.25;
+    } else if (dist > 0) {
+      color = inBuffer ? '#f39c12' : '#95a5a6';
+      opacity = inBuffer ? 0.75 : 0.25;
+    } else {
+      color = '#e67e22'; opacity = 0.5;
+    }
+
+    layer.setStyle({ fillColor: color, color: color, fillOpacity: opacity });
+  });
+
+  document.getElementById('statBuffer').textContent = dist > 0 ? bufferCount.toLocaleString() : '—';
+  document.getElementById('statPredicate').textContent = (pred !== 'none' && level) ? predicateCount.toLocaleString() : '—';
+  updateRoadStats();
+}
+
+function updateRoadStats() {
+  if (!currentLevel) { document.getElementById('statRoads').textContent = '—'; return; }
+  var count = 0;
+  var bbox = buildFloodBBoxDirect(currentLevel);
+  if (!bbox) { document.getElementById('statRoads').textContent = '—'; return; }
+  roadsData.features.forEach(function(f) {
+    var lines = [];
+    if (f.geometry.type === 'MultiLineString') lines = f.geometry.coordinates;
+    else if (f.geometry.type === 'LineString') lines = [f.geometry.coordinates];
+    var touches = false;
+    lines.forEach(function(seg) {
+      if (touches) return;
+      for (var i = 0; i < seg.length; i++) {
+        var p = seg[i];
+        if (p[0] >= bbox.minLng && p[0] <= bbox.maxLng && p[1] >= bbox.minLat && p[1] <= bbox.maxLat) {
+          touches = true; break;
+        }
+      }
+    });
+    if (touches) count++;
+  });
+  document.getElementById('statRoads').textContent = count + ' segments';
+}
+
+var floodBBoxCache = {};
+function buildFloodBBoxDirect(level) {
+  if (floodBBoxCache[level]) return floodBBoxCache[level];
+  var data = getFloodData(level);
+  var result = buildFloodBBox(data);
+  floodBBoxCache[level] = result;
+  return result;
+}
+
+// Debounce heavy operations
+var updateTimer = null;
+function scheduleUpdate() {
+  clearTimeout(updateTimer);
+  updateTimer = setTimeout(updateBuildingColors, 150);
+}
+
+// ── Predicates Description ───────────────────────────────────────────────────
+var predicateDescs = {
+  none: 'Select a spatial predicate above to highlight matching buildings.',
+  intersects: 'INTERSECTS: Selects buildings where any part touches the flood zone (uses building centroid approximation).',
+  within: 'WITHIN: Selects buildings whose centroid falls completely inside the flood zone.',
+  contains: 'CONTAINS: Inverse of within — selects features where the flood zone is contained by the building. Shown here as buildings whose centroid is in the flood zone.',
+  disjoint: 'DISJOINT: Selects buildings with NO overlap with the flood zone — completely separate.'
+};
+
+// ── Event Listeners ──────────────────────────────────────────────────────────
+document.getElementById('bufferSlider').addEventListener('input', function() {
+  currentBufferDist = bufferDistances[parseInt(this.value)];
+  document.getElementById('bufferValue').textContent = currentBufferDist === 0 ? 'No buffer' : currentBufferDist + 'm around marae';
+  if (currentBufferDist > 0) { document.getElementById('chkBuffer').checked = true; }
+  updateBufferLayer();
+  scheduleUpdate();
+});
+
+document.getElementById('slrSlider').addEventListener('input', function() {
+  var idx = parseInt(this.value);
+  currentLevel = slrLevels[idx];
+  document.getElementById('slrValue').textContent = currentLevel ? (currentLevel - 1) + 'm sea level rise' : 'Off';
+  if (currentLevel) { document.getElementById('chkFlood').checked = true; }
+  updateFloodLayer();
+  scheduleUpdate();
+});
+
+document.getElementById('predicateSelect').addEventListener('change', function() {
+  currentPredicate = this.value;
+  document.getElementById('predicateDesc').textContent = predicateDescs[currentPredicate] || '';
+  if (currentPredicate !== 'none' && !currentLevel) {
+    document.getElementById('predicateDesc').textContent += ' — Set a sea level above to activate.';
+  }
+  scheduleUpdate();
+});
+
+// Layer toggles
+document.getElementById('chkCoastline').addEventListener('change', function() {
+  this.checked ? map.addLayer(coastlineLayer) : map.removeLayer(coastlineLayer);
+});
+document.getElementById('chkRoads').addEventListener('change', function() {
+  this.checked ? map.addLayer(roadsLayer) : map.removeLayer(roadsLayer);
+});
+document.getElementById('chkBuildings').addEventListener('change', function() {
+  this.checked ? map.addLayer(buildingsLayer) : map.removeLayer(buildingsLayer);
+});
+document.getElementById('chkMarae').addEventListener('change', function() {
+  this.checked ? map.addLayer(maraeLayer) : map.removeLayer(maraeLayer);
+});
+document.getElementById('chkFlood').addEventListener('change', function() {
+  if (!floodLayer) return;
+  this.checked ? map.addLayer(floodLayer) : map.removeLayer(floodLayer);
+});
+document.getElementById('chkBuffer').addEventListener('change', function() {
+  if (!bufferLayer) return;
+  this.checked ? map.addLayer(bufferLayer) : map.removeLayer(bufferLayer);
+});
+</script>
+</body>
+</html>

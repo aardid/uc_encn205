@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L10 Demo: Risk Assessment &amp; MCE — Risk Calculator</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; height: 100vh; display: flex; flex-direction: column; background: #f5f5f5; }
+  .header { background: linear-gradient(135deg, #1a5276, #2980b9); color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 1.2em; font-weight: 600; }
+  .header .subtitle { font-size: 0.85em; opacity: 0.9; }
+  .header .badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 0.8em; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  #map { flex: 1; min-width: 0; }
+  .panel { width: 400px; background: white; overflow-y: auto; border-left: 2px solid #e0e0e0; display: flex; flex-direction: column; }
+  .panel-header { background: #2c3e50; color: white; padding: 16px; text-align: center; }
+  .panel-header h2 { font-size: 1.1em; margin-bottom: 4px; }
+  .panel-header p { font-size: 0.8em; opacity: 0.8; }
+  .control-section { padding: 16px; border-bottom: 1px solid #eee; }
+  .control-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .layer-toggle { display: flex; align-items: center; padding: 6px 0; cursor: pointer; }
+  .layer-toggle input { margin-right: 10px; transform: scale(1.2); cursor: pointer; }
+  .layer-toggle .swatch { width: 20px; height: 14px; border-radius: 3px; margin-right: 8px; border: 1px solid #ccc; display: inline-block; }
+  .layer-toggle label { font-size: 0.9em; cursor: pointer; flex: 1; }
+  .slider-container { padding: 6px 0; }
+  .slider-container input[type=range] { width: 100%; margin: 5px 0; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 0.85em; color: #555; }
+  .question-section { padding: 16px; flex: 1; }
+  .question-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .question { background: #f8f9fa; border-left: 4px solid #2980b9; padding: 12px; margin-bottom: 12px; border-radius: 0 6px 6px 0; }
+  .question .q-number { font-weight: 700; color: #2980b9; font-size: 0.85em; }
+  .question p { font-size: 0.88em; color: #333; margin-top: 4px; line-height: 1.5; }
+  .info-box { background: #eaf2f8; border: 1px solid #2980b9; border-radius: 6px; padding: 12px; margin: 12px 16px; font-size: 0.85em; line-height: 1.5; }
+  .info-box strong { color: #1a5276; }
+  .footer-note { padding: 12px 16px; background: #f0f0f0; font-size: 0.75em; color: #888; text-align: center; border-top: 1px solid #ddd; }
+
+  /* Weight sliders with colour coding */
+  .weight-slider-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .weight-label { font-size: 0.82em; width: 110px; font-weight: 600; }
+  .weight-label.hazard { color: #c0392b; }
+  .weight-label.exposure { color: #e67e22; }
+  .weight-label.vuln { color: #8e44ad; }
+  .weight-slider-row input[type=range] { flex: 1; }
+  .weight-val { font-size: 0.85em; font-weight: 700; width: 38px; text-align: right; }
+  .weight-val.hazard { color: #c0392b; }
+  .weight-val.exposure { color: #e67e22; }
+  .weight-val.vuln { color: #8e44ad; }
+
+  /* Weight bar chart */
+  .weight-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; margin-top: 8px; border: 1px solid #ddd; }
+  .weight-bar-h { background: #c0392b; transition: width 0.2s; }
+  .weight-bar-e { background: #e67e22; transition: width 0.2s; }
+  .weight-bar-v { background: #8e44ad; transition: width 0.2s; }
+  .weight-sum-warn { font-size: 0.78em; color: #e74c3c; margin-top: 4px; display: none; }
+  .weight-sum-ok { font-size: 0.78em; color: #27ae60; margin-top: 4px; }
+
+  /* Economic impact panel */
+  .impact-table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+  .impact-table th { background: #2c3e50; color: white; padding: 5px 8px; text-align: left; font-weight: 600; }
+  .impact-table td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+  .impact-table tr:last-child td { font-weight: 700; background: #fdebd0; }
+  .impact-table .currency { text-align: right; font-family: monospace; }
+  .impact-table .total-row td { border-top: 2px solid #e67e22; }
+
+  /* Mitigation comparison */
+  .mitigation-row { display: flex; gap: 8px; margin-top: 8px; }
+  .mitigation-card { flex: 1; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 10px; font-size: 0.78em; }
+  .mitigation-card h4 { color: #2c3e50; font-size: 0.9em; margin-bottom: 6px; }
+  .mitigation-card .cost { font-weight: 700; font-size: 1.1em; color: #c0392b; }
+
+  .legend { background: white; padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.75em; line-height: 1.8; }
+  .legend-title { font-weight: 700; margin-bottom: 4px; color: #2c3e50; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 24px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .sea-level-display { font-size: 1.4em; font-weight: bold; color: #c0392b; text-align: center; margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>ENCN205 — Lecture 10: Risk Assessment &amp; MCE</h1>
+    <div class="subtitle">Interactive Demo: Risk Calculator — New Brighton, Christchurch</div>
+  </div>
+  <div class="badge">~10 min activity</div>
+</div>
+
+<div class="main">
+  <div id="map"></div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Multi-Criteria Risk Calculator</h2>
+      <p>Adjust weights and sea level to explore coastal flood risk</p>
+    </div>
+
+    <!-- MCE Weight Sliders -->
+    <div class="control-section">
+      <h3>MCE Weights (auto-normalised)</h3>
+
+      <div class="weight-slider-row">
+        <span class="weight-label hazard">Hazard</span>
+        <input type="range" id="wHazard" min="0" max="100" value="40" step="1" oninput="onWeightChange('h')">
+        <span class="weight-val hazard" id="wHazardVal">40%</span>
+      </div>
+      <div class="weight-slider-row">
+        <span class="weight-label exposure">Exposure</span>
+        <input type="range" id="wExposure" min="0" max="100" value="35" step="1" oninput="onWeightChange('e')">
+        <span class="weight-val exposure" id="wExposureVal">35%</span>
+      </div>
+      <div class="weight-slider-row">
+        <span class="weight-label vuln">Vulnerability</span>
+        <input type="range" id="wVuln" min="0" max="100" value="25" step="1" oninput="onWeightChange('v')">
+        <span class="weight-val vuln" id="wVulnVal">25%</span>
+      </div>
+
+      <div class="weight-bar">
+        <div class="weight-bar-h" id="barH" style="width:40%"></div>
+        <div class="weight-bar-e" id="barE" style="width:35%"></div>
+        <div class="weight-bar-v" id="barV" style="width:25%"></div>
+      </div>
+      <div class="weight-sum-ok" id="weightSumOk">Weights sum to 100% ✓</div>
+      <div class="weight-sum-warn" id="weightSumWarn">Weights don't sum to 100%</div>
+    </div>
+
+    <!-- Sea Level -->
+    <div class="control-section">
+      <h3>Sea Level Scenario</h3>
+      <div class="sea-level-display" id="seaLevelDisplay">0m sea level rise</div>
+      <div class="slider-container">
+        <input type="range" id="seaLevelSlider" min="0" max="4" value="1" step="1" oninput="onSeaLevelChange()">
+        <div class="slider-label"><span>Off</span><span>0m</span><span>1m</span><span>2m</span><span>3m</span></div>
+      </div>
+    </div>
+
+    <!-- Economic Impact -->
+    <div class="control-section">
+      <h3>Economic Impact Estimate</h3>
+      <table class="impact-table">
+        <tr><th>Metric</th><th class="currency">Value</th></tr>
+        <tr><td>Flooded area</td><td class="currency" id="eArea">—</td></tr>
+        <tr><td>Flooded houses</td><td class="currency" id="eHouses">—</td></tr>
+        <tr><td>Flooded roads</td><td class="currency" id="eRoads">—</td></tr>
+        <tr><td>House losses</td><td class="currency" id="eHouseLoss">—</td></tr>
+        <tr><td>Road losses</td><td class="currency" id="eRoadLoss">—</td></tr>
+        <tr class="total-row"><td><strong>Total losses</strong></td><td class="currency" id="eTotal">—</td></tr>
+      </table>
+    </div>
+
+    <!-- Mitigation -->
+    <div class="control-section">
+      <h3>Mitigation Comparison</h3>
+      <div class="mitigation-row">
+        <div class="mitigation-card">
+          <h4>Seawall</h4>
+          <div>12 km × $50M/km base</div>
+          <div>+$10M/km per m above 2m</div>
+          <div class="cost" id="mSeawall">—</div>
+        </div>
+        <div class="mitigation-card">
+          <h4>Managed Retreat</h4>
+          <div>Relocate flooded houses</div>
+          <div>× 4 people × $264,450</div>
+          <div class="cost" id="mRelocate">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Risk = Hazard × Exposure × Vulnerability.</strong> Hazard is the probability/magnitude of the flood event. Exposure is what is in the flood zone (buildings, roads). Vulnerability is the susceptibility of those assets to damage.
+    </div>
+
+    <!-- Questions -->
+    <div class="question-section">
+      <h3>Guided Questions</h3>
+
+      <div class="question">
+        <span class="q-number">Q1</span>
+        <p>Look at the risk map. <strong>Identify each MCE component</strong> for the New Brighton flood scenario. What data layer represents Hazard? Exposure? Vulnerability?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q2</span>
+        <p>Set weights to <strong>Hazard 60%, Exposure 30%, Vulnerability 10%</strong>. Then change to <strong>equal weights (33/33/33)</strong>. How does the risk map change? Which weighting is more appropriate for coastal flood planning?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q3</span>
+        <p>At <strong>2 m sea level rise</strong>, what is the estimated total economic loss? Read from the impact panel. Are the $600k/house and $1.5M/km road assumptions reasonable for Christchurch in 2025?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q4</span>
+        <p>Compare the <strong>seawall cost</strong> vs <strong>relocation cost</strong> at your chosen sea level. Which strategy do you recommend and why? Consider both economics and non-monetary factors.</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q5</span>
+        <p>Why is <strong>sensitivity analysis</strong> essential in MCE? Change one weight by ±20% — does the highest-risk area change location? What does this tell you about result robustness?</p>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      ENCN205 Applied Data Analysis — GIS Component<br>
+      University of Canterbury | Data: LINZ, Stats NZ
+    </div>
+  </div>
+</div>
+
+<!-- Data files -->
+<script src="data/study_area.js"></script>
+<script src="data/contours.js"></script>
+<script src="data/flood_zones.js"></script>
+<script src="data/coastline.js"></script>
+<script src="data/roads.js"></script>
+
+<script>
+
+// ── Map Setup ─────────────────────────────────────────────────────────────────
+var map = L.map('map', { zoomControl: true, attributionControl: true });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors', maxZoom: 18
+}).addTo(map);
+map.fitBounds(studyArea.bounds);
+
+// ── Sea level mapping: slider 1-8 → sea level values ─────────────────────────
+var seaLevels = [0, 1.0, 2.0, 3.0, 4.0];
+
+// ── Linear flood area model: points (1,0.06),(2,2.39),(3,3.33) ───────────────
+function floodAreaKm2(seaLevel) {
+  if (seaLevel <= 0) return 0;
+  // Linear fit
+  var pts = [[1,0.06],[2,2.39],[3,3.33]];
+  var n = pts.length, sx = 0, sy = 0, sxy = 0, sx2 = 0;
+  pts.forEach(function(p){ sx += p[0]; sy += p[1]; sxy += p[0]*p[1]; sx2 += p[0]*p[0]; });
+  var m = (n*sxy - sx*sy) / (n*sx2 - sx*sx);
+  var b = (sy - m*sx) / n;
+  return Math.max(0, m * seaLevel + b);
+}
+
+function formatCurrency(v) {
+  if (v >= 1e9) return '$' + (v/1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+  return '$' + Math.round(v).toLocaleString();
+}
+
+// ── Precompute contour data ───────────────────────────────────────────────────
+var features = contoursData.features;
+var maxElev = 0;
+features.forEach(function(f){ var e = f.properties.elevation || 0; if (e > maxElev) maxElev = e; });
+
+// Coast centroid (approx centre of the coastline bbox) — used for vulnerability distance
+var coastBbox = studyArea.bounds;
+var coastCentre = {
+  lat: (coastBbox[0][0] + coastBbox[1][0]) / 2,
+  lng: coastBbox[1][1]  // eastern edge (coast side)
+};
+
+// Compute centroid of a feature
+function featureCentroid(f) {
+  var coords = [];
+  var g = f.geometry;
+  if (g.type === 'LineString') coords = g.coordinates;
+  else if (g.type === 'MultiLineString') g.coordinates.forEach(function(l){ coords = coords.concat(l); });
+  if (!coords.length) return null;
+  var sLat = 0, sLng = 0;
+  coords.forEach(function(c){ sLng += c[0]; sLat += c[1]; });
+  return { lat: sLat/coords.length, lng: sLng/coords.length };
+}
+
+var centroids = features.map(featureCentroid);
+
+// Pre-compute distances to coast for vulnerability (degrees proxy)
+var maxDistToCoast = 0;
+var distsToCoast = centroids.map(function(c) {
+  if (!c) return 1;
+  var d = Math.sqrt(Math.pow(c.lat - coastCentre.lat, 2) + Math.pow((c.lng - coastCentre.lng) * Math.cos(c.lat * Math.PI/180), 2));
+  if (d > maxDistToCoast) maxDistToCoast = d;
+  return d;
+});
+
+// ── Risk scoring ──────────────────────────────────────────────────────────────
+function computeRiskScores(seaLevel, wH, wE, wV) {
+  // Normalise weights to sum to 1
+  var wSum = wH + wE + wV;
+  if (wSum === 0) wSum = 1;
+  var nH = wH / wSum, nE = wE / wSum, nV = wV / wSum;
+
+  return features.map(function(f, i) {
+    var elev = f.properties.elevation || 0;
+    var c = centroids[i];
+    if (!c) return 0;
+
+    // Hazard: flood depth relative to sea level
+    var hazard = elev <= seaLevel ? (seaLevel - elev) / Math.max(seaLevel, 0.1) * 10 : 0;
+    hazard = Math.min(10, hazard);
+
+    // Exposure: proxy by line length (longer contours in flood zone = more built environment)
+    // Scale to 0-10 using elev-based proxy: low elev areas have more buildings on flat land
+    var exposureBase = elev <= 5 ? 8 : elev <= 10 ? 5 : elev <= 20 ? 3 : 1;
+    var exposure = exposureBase;
+
+    // Vulnerability: closer to coast + lower elevation = higher vulnerability
+    var distFrac = maxDistToCoast > 0 ? distsToCoast[i] / maxDistToCoast : 0.5;
+    var vuln = 10 * (1 - distFrac) * (1 - elev / (maxElev + 1));
+    vuln = Math.max(0, Math.min(10, vuln));
+
+    return nH * hazard + nE * exposure + nV * vuln;
+  });
+}
+
+// ── Risk colour ramp (0-10): green → yellow → red ────────────────────────────
+function riskColorSimple(score) {
+  var t = Math.min(1, Math.max(0, score / 10));
+  // green (0) → yellow (0.5) → red (1)
+  var r, g;
+  if (t < 0.5) {
+    r = Math.round(t * 2 * 255);
+    g = 200;
+  } else {
+    r = 255;
+    g = Math.round((1 - (t - 0.5) * 2) * 200);
+  }
+  return 'rgb(' + r + ',' + g + ',0)';
+}
+
+// ── Layers ────────────────────────────────────────────────────────────────────
+var riskLayer = null;
+var floodBoundaryLayer = null;
+
+function renderRisk() {
+  if (riskLayer) { map.removeLayer(riskLayer); riskLayer = null; }
+  if (floodBoundaryLayer) { map.removeLayer(floodBoundaryLayer); floodBoundaryLayer = null; }
+
+  var sliderVal = parseInt(document.getElementById('seaLevelSlider').value);
+  var seaLevel = seaLevels[sliderVal];
+  var wH = parseInt(document.getElementById('wHazard').value);
+  var wE = parseInt(document.getElementById('wExposure').value);
+  var wV = parseInt(document.getElementById('wVuln').value);
+
+  // Normalise for actual rendering
+  var wSum = wH + wE + wV;
+  if (wSum === 0) { wH = wE = wV = 33.3; wSum = 100; }
+
+  var scores = computeRiskScores(seaLevel, wH, wE, wV);
+
+  // Build individual layers for risk colouring (batch approach — group by colour for performance)
+  var riskFeatureGroups = {};
+  features.forEach(function(f, i) {
+    var score = scores[i];
+    var col = riskColorSimple(score);
+    if (!riskFeatureGroups[col]) riskFeatureGroups[col] = [];
+    riskFeatureGroups[col].push(f);
+  });
+
+  var layerGroup = L.layerGroup().addTo(map);
+  riskLayer = layerGroup;
+
+  Object.keys(riskFeatureGroups).forEach(function(col) {
+    var group = riskFeatureGroups[col];
+    L.geoJSON({ type: 'FeatureCollection', features: group }, {
+      style: { color: col, weight: 2.5, opacity: 0.9 },
+      onEachFeature: function(f, layer) {
+        var i = features.indexOf(f);
+        layer.bindPopup('<b>Risk score:</b> ' + scores[i].toFixed(1) + '/10<br><b>Elevation:</b> ' + (f.properties.elevation || '?') + ' m');
+      }
+    }).addTo(layerGroup);
+  });
+
+  // Flood boundary overlay
+  var key = seaLevel.toFixed(1).replace('.', '_');
+  var fdata = floodZonesData[key];
+  if (fdata) {
+    floodBoundaryLayer = L.geoJSON(fdata, {
+      style: { color: '#1a5276', weight: 2, opacity: 0.7, dashArray: '6,4' }
+    }).addTo(map);
+  }
+
+  updateEconomics(seaLevel, wH, wE, wV);
+  updateLegend();
+}
+
+// ── Economic calculations ─────────────────────────────────────────────────────
+function updateEconomics(seaLevel, wH, wE, wV) {
+  var areaKm2 = floodAreaKm2(seaLevel);
+  var roadsKm  = areaKm2 * 10;        // 10 km road per km²
+  var houses   = Math.round(areaKm2 * 150);  // 150 houses/km²
+  var houseLoss = houses * 600000;
+  var roadLoss  = roadsKm * 1500000;
+  var total     = houseLoss + roadLoss;
+
+  document.getElementById('eArea').textContent    = areaKm2.toFixed(2) + ' km²';
+  document.getElementById('eHouses').textContent  = houses.toLocaleString();
+  document.getElementById('eRoads').textContent   = roadsKm.toFixed(1) + ' km';
+  document.getElementById('eHouseLoss').textContent = formatCurrency(houseLoss);
+  document.getElementById('eRoadLoss').textContent  = formatCurrency(roadLoss);
+  document.getElementById('eTotal').textContent     = formatCurrency(total);
+
+  // Mitigation costs
+  var extraM = Math.max(0, seaLevel - 2);
+  var seawallCost = 12 * (50e6 + extraM * 10e6);  // 12 km × base + extra per metre
+  var relocateCost = houses * 4 * 264450;
+
+  document.getElementById('mSeawall').textContent  = formatCurrency(seawallCost);
+  document.getElementById('mRelocate').textContent = formatCurrency(relocateCost);
+}
+
+// ── Weight handling ───────────────────────────────────────────────────────────
+function onWeightChange(changed) {
+  var h = parseInt(document.getElementById('wHazard').value);
+  var e = parseInt(document.getElementById('wExposure').value);
+  var v = parseInt(document.getElementById('wVuln').value);
+  var total = h + e + v;
+
+  // Display raw values (user sees what they set)
+  document.getElementById('wHazardVal').textContent  = h + '%';
+  document.getElementById('wExposureVal').textContent = e + '%';
+  document.getElementById('wVulnVal').textContent    = v + '%';
+
+  // Bar chart uses normalised values
+  var s = total > 0 ? total : 1;
+  document.getElementById('barH').style.width = (h/s*100).toFixed(1) + '%';
+  document.getElementById('barE').style.width = (e/s*100).toFixed(1) + '%';
+  document.getElementById('barV').style.width = (v/s*100).toFixed(1) + '%';
+
+  var warn = document.getElementById('weightSumWarn');
+  var ok   = document.getElementById('weightSumOk');
+  if (total === 100) { warn.style.display = 'none'; ok.style.display = 'block'; }
+  else { warn.style.display = 'block'; ok.style.display = 'none'; warn.textContent = 'Weights sum to ' + total + '% (will be auto-normalised)'; }
+
+  renderRisk();
+}
+
+function onSeaLevelChange() {
+  var idx = parseInt(document.getElementById('seaLevelSlider').value);
+  document.getElementById('seaLevelDisplay').textContent = idx === 0 ? 'Off' : (seaLevels[idx] - 1) + 'm sea level rise';
+  renderRisk();
+}
+
+// ── Legend ────────────────────────────────────────────────────────────────────
+var legendControl = L.control({ position: 'bottomleft' });
+legendControl.onAdd = function() {
+  var div = L.DomUtil.create('div', 'legend');
+  div.id = 'legendDiv';
+  return div;
+};
+legendControl.addTo(map);
+
+function updateLegend() {
+  var div = document.getElementById('legendDiv');
+  div.innerHTML = '<div class="legend-title">Combined Risk Score</div>' +
+    [0,2,4,6,8,10].map(function(v) {
+      return '<div class="legend-item"><span class="legend-swatch" style="background:' + riskColorSimple(v) + '"></span>' + v + '/10</div>';
+    }).join('') +
+    '<div class="legend-item" style="margin-top:4px"><span class="legend-swatch" style="background:#1a5276;opacity:0.6"></span>Flood boundary</div>';
+}
+
+// ── Initial render ────────────────────────────────────────────────────────────
+renderRisk();
+</script>
+</body>
+</html>

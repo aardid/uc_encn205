@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L10 — Risk Assessment: Multi-Criteria Evaluation Weight Sensitivity</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1117; color:#e0e6f0;
+         margin:0; padding:20px; }
+  h1   { color:#00b4d8; font-size:1.4em; margin-bottom:4px; }
+  .sub { color:#8899aa; font-size:0.9em; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; align-items:center; }
+  button { background:#0f3460; color:#00b4d8; border:1px solid #00b4d8; border-radius:6px;
+            padding:8px 18px; cursor:pointer; font-size:0.95em; transition:all 0.2s; }
+  button:hover, button.active { background:#00b4d8; color:#0f0f1a; font-weight:bold; }
+  label  { color:#aabbcc; font-size:0.92em; }
+  input[type=range] { accent-color:#00b4d8; width:220px; }
+  .val   { color:#00b4d8; font-weight:bold; min-width:60px; display:inline-block; }
+  #plot  { border-radius:8px; overflow:hidden; }
+  .note  { color:#667788; font-size:0.82em; margin-top:10px; font-style:italic; }
+  .lec-badge { background:#00b4d8; color:#0f0f1a; padding:2px 10px; border-radius:12px;
+                font-size:0.8em; font-weight:bold; margin-right:8px; }
+</style>
+</head>
+<body>
+<span class="lec-badge">LECTURE 10</span>
+<h1>L10 — Risk Assessment: Multi-Criteria Evaluation Weight Sensitivity</h1>
+<div class="sub">Adjust the Hazard, Exposure, and Vulnerability weights. Watch how the site ranking changes. Can you find a weighting that makes every site rank 1st?</div>
+<div class="controls" id="controls"></div>
+<div id="plot"></div>
+<div class="note">ENCN205 | MCE results are highly sensitive to weight choices. This is why sensitivity analysis is mandatory before presenting MCE results to a client or regulator.</div>
+<script>
+
+const D = {"sites": [{"name": "Site A", "hazard": 0.8, "exposure": 0.3, "vulnerability": 0.6}, {"name": "Site B", "hazard": 0.4, "exposure": 0.9, "vulnerability": 0.4}, {"name": "Site C", "hazard": 0.6, "exposure": 0.6, "vulnerability": 0.7}, {"name": "Site D", "hazard": 0.9, "exposure": 0.5, "vulnerability": 0.2}, {"name": "Site E", "hazard": 0.3, "exposure": 0.4, "vulnerability": 0.9}, {"name": "Site F", "hazard": 0.7, "exposure": 0.7, "vulnerability": 0.5}]};
+let wH=0.33, wE=0.33, wV=0.34;
+
+function render() {
+  const scores = D.sites.map(s => wH*s.hazard + wE*s.exposure + wV*s.vulnerability);
+  const order = scores.map((_,i)=>i).sort((a,b)=>scores[b]-scores[a]);
+  const ranked = order.map((idx,rank)=>{
+    return {name:D.sites[idx].name, score:scores[idx], rank:rank+1,
+             h:D.sites[idx].hazard, e:D.sites[idx].exposure, v:D.sites[idx].vulnerability};
+  });
+
+  const cols = ranked.map(s=>{
+    if(s.rank===1) return '#ff4444';
+    if(s.rank===2) return '#ff8a65';
+    return '#334466';
+  });
+
+  const barTrace = {
+    x: ranked.map(s=>s.name+' (#'+s.rank+')'),
+    y: ranked.map(s=>parseFloat(s.score.toFixed(3))),
+    type:'bar', marker:{color:cols},
+    text: ranked.map(s=>s.score.toFixed(3)),
+    textposition:'outside',
+    hovertemplate:'%{x}<br>Risk score: %{y:.3f}<extra></extra>'
+  };
+
+  // Breakdown bar chart
+  const hTrace={x:ranked.map(s=>s.name),y:ranked.map(s=>s.h*wH),name:'Hazard',
+    type:'bar',marker:{color:'rgba(255,80,50,0.8)'}};
+  const eTrace={x:ranked.map(s=>s.name),y:ranked.map(s=>s.e*wE),name:'Exposure',
+    type:'bar',marker:{color:'rgba(255,200,50,0.8)'}};
+  const vTrace={x:ranked.map(s=>s.name),y:ranked.map(s=>s.v*wV),name:'Vulnerability',
+    type:'bar',marker:{color:'rgba(50,180,100,0.8)'}};
+
+  const layout1={
+    paper_bgcolor:'#161b22',plot_bgcolor:'#1e2530',font:{color:'#c9d1d9'},
+    showlegend:false,
+    xaxis:{color:'#8b949e',gridcolor:'#21262d'},
+    yaxis:{title:'Composite Risk Score',color:'#8b949e',gridcolor:'#21262d',range:[0,1.1]},
+    margin:{l:70,r:20,t:40,b:60},height:260,
+    title:{text:'Site Risk Rankings  |  Weights: H='+wH.toFixed(2)+' E='+wE.toFixed(2)+' V='+wV.toFixed(2),
+      font:{color:'#c9d1d9',size:12},x:0.5}
+  };
+  const layout2={
+    paper_bgcolor:'#161b22',plot_bgcolor:'#1e2530',font:{color:'#c9d1d9'},
+    barmode:'stack',showlegend:true,
+    legend:{bgcolor:'#161b22',bordercolor:'#30363d',borderwidth:1,orientation:'h',y:-0.3},
+    xaxis:{color:'#8b949e',gridcolor:'#21262d'},
+    yaxis:{title:'Contribution to Score',color:'#8b949e',gridcolor:'#21262d',range:[0,1.1]},
+    margin:{l:70,r:20,t:10,b:80},height:220
+  };
+  Plotly.react('plot-rank',[barTrace],layout1,{responsive:true,displayModeBar:false});
+  Plotly.react('plot-stack',[hTrace,eTrace,vTrace],layout2,{responsive:true,displayModeBar:false});
+}
+
+document.getElementById('plot').id='plot-rank';
+const stackDiv=document.createElement('div');stackDiv.id='plot-stack';
+document.getElementById('plot-rank').after(stackDiv);
+
+function makeSlider(id, label, initVal, onChange) {
+  const ctrl=document.getElementById('controls');
+  const row=document.createElement('div');
+  row.style='display:flex;align-items:center;gap:8px;';
+  const lbl=document.createElement('label');
+  lbl.innerHTML=label+': <span class="val" id="'+id+'-v">'+initVal.toFixed(2)+'</span>';
+  const sl=document.createElement('input');
+  sl.type='range';sl.min=0;sl.max=100;sl.value=Math.round(initVal*100);sl.step=1;sl.id=id+'-sl';
+  sl.oninput=onChange;
+  row.appendChild(lbl);row.appendChild(sl);ctrl.appendChild(row);
+}
+
+makeSlider('wh','Hazard weight',wH,()=>{
+  wH=parseInt(document.getElementById('wh-sl').value)/100;
+  document.getElementById('wh-v').textContent=wH.toFixed(2);
+  // normalise
+  const tot=wH+wE+wV; wH/=tot;wE/=tot;wV/=tot;
+  document.getElementById('wh-v').textContent=wH.toFixed(2);
+  document.getElementById('we-v').textContent=wE.toFixed(2);
+  document.getElementById('wv-v').textContent=wV.toFixed(2);
+  render();
+});
+makeSlider('we','Exposure weight',wE,()=>{
+  wE=parseInt(document.getElementById('we-sl').value)/100;
+  document.getElementById('we-v').textContent=wE.toFixed(2);
+  const tot=wH+wE+wV; wH/=tot;wE/=tot;wV/=tot;
+  document.getElementById('wh-v').textContent=wH.toFixed(2);
+  document.getElementById('we-v').textContent=wE.toFixed(2);
+  document.getElementById('wv-v').textContent=wV.toFixed(2);
+  render();
+});
+makeSlider('wv','Vulnerability weight',wV,()=>{
+  wV=parseInt(document.getElementById('wv-sl').value)/100;
+  document.getElementById('wv-v').textContent=wV.toFixed(2);
+  const tot=wH+wE+wV; wH/=tot;wE/=tot;wV/=tot;
+  document.getElementById('wh-v').textContent=wH.toFixed(2);
+  document.getElementById('we-v').textContent=wE.toFixed(2);
+  document.getElementById('wv-v').textContent=wV.toFixed(2);
+  render();
+});
+render();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ENCN205 Lab Sign-Off — Lab 4: Hydrological Analysis</title>
+<style>
+*{box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;max-width:900px;margin:40px auto;
+     padding:0 24px;color:#1a1a2e;background:#f5f7fa;}
+h1{color:#0f3460;border-bottom:3px solid #00b4d8;padding-bottom:10px;margin-bottom:6px;}
+.subtitle{color:#445;font-size:0.95em;margin-bottom:16px;}
+.meta-bar{display:flex;flex-wrap:wrap;gap:12px;background:#0f3460;color:white;
+          padding:12px 20px;border-radius:8px;margin-bottom:16px;font-size:0.88em;}
+.meta-item{display:flex;align-items:center;gap:6px;}
+.signoff-info{background:#e8f4fd;border-left:4px solid #00b4d8;padding:14px 18px;
+              border-radius:0 8px 8px 0;margin-bottom:20px;font-size:0.92em;line-height:1.5;}
+.start-btn{display:block;margin:24px auto;padding:14px 48px;font-size:1.1em;
+           background:#00b4d8;color:white;border:none;border-radius:8px;
+           cursor:pointer;font-weight:bold;transition:background 0.2s;}
+.start-btn:hover{background:#0090b0;}
+.attempt-bar{text-align:center;color:#556;font-size:0.9em;margin-bottom:12px;
+             padding:8px;background:#e8f0fe;border-radius:6px;}
+.progress-wrap{position:sticky;top:0;background:#f5f7fa;padding:8px 0 6px;z-index:10;
+               border-bottom:1px solid #dde;}
+.progress-bar-outer{background:#dde2e8;border-radius:10px;height:8px;}
+.progress-bar-inner{background:#00b4d8;height:8px;border-radius:10px;
+                    transition:width 0.4s;width:0%;}
+.progress-info{display:flex;justify-content:space-between;font-size:0.82em;
+               color:#667;margin-top:3px;}
+.q-block{background:white;border-radius:10px;padding:20px 24px;margin-bottom:16px;
+          box-shadow:0 1px 4px rgba(0,0,0,0.09);border-left:4px solid #dee2e6;
+          transition:border-color 0.3s;}
+.q-block.q-correct{border-left-color:#28a745;}
+.q-block.q-wrong{border-left-color:#dc3545;}
+.q-header{display:flex;justify-content:space-between;align-items:flex-start;
+          margin-bottom:10px;flex-wrap:wrap;gap:6px;}
+.q-num{background:#0f3460;color:white;padding:2px 10px;border-radius:12px;
+        font-size:0.85em;font-weight:bold;white-space:nowrap;}
+.badges{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{padding:2px 9px;border-radius:10px;font-size:0.78em;font-weight:bold;}
+.b-easy{background:#d4edda;color:#155724;}
+.b-mod{background:#fff3cd;color:#856404;}
+.b-hard{background:#f8d7da;color:#721c24;}
+.b-topic{background:#e8f0fe;color:#0f3460;}
+.q-text{font-size:1.02em;margin-bottom:14px;line-height:1.55;}
+.opt{padding:10px 14px;margin:5px 0;border-radius:7px;cursor:pointer;
+     border:1.5px solid #dee2e6;transition:all 0.15s;font-size:0.96em;line-height:1.4;}
+.opt:hover:not(.locked){background:#e8f7fd;border-color:#00b4d8;}
+.o-correct{background:#d4edda!important;border-color:#28a745!important;font-weight:500;}
+.o-wrong{background:#f8d7da!important;border-color:#dc3545!important;}
+.locked{cursor:default;pointer-events:none;}
+.explanation{background:#e8f4fd;border-left:4px solid #00b4d8;padding:12px 16px;
+             margin-top:14px;border-radius:0 8px 8px 0;font-size:0.91em;
+             line-height:1.55;display:none;}
+.result-panel{border-radius:12px;padding:28px 32px;margin-top:32px;text-align:center;
+              display:none;}
+.r-pass{background:linear-gradient(135deg,#28a745,#20c997);color:white;}
+.r-fail{background:linear-gradient(135deg,#495057,#6c757d);color:white;}
+.result-panel h2{margin:0 0 8px;font-size:1.8em;}
+.r-score{font-size:1.4em;margin-bottom:16px;}
+.r-msg{font-size:1em;margin-bottom:16px;line-height:1.6;}
+.retry-btn{display:inline-block;padding:12px 36px;font-size:1.05em;
+           background:white;color:#1a1a2e;border:none;border-radius:8px;
+           cursor:pointer;font-weight:bold;margin-top:16px;transition:background 0.2s;}
+.retry-btn:hover{background:#f0f4f8;}
+.footer{text-align:center;color:#999;font-size:0.8em;margin-top:40px;padding-top:20px;
+        border-top:1px solid #ddd;}
+#quiz-area{display:none;}
+.input-group{margin:16px auto;max-width:420px;text-align:left;}
+.input-group label{display:block;font-size:0.88em;color:#556;margin-bottom:4px;font-weight:600;}
+.input-group input{width:100%;padding:10px 14px;border:1.5px solid #dee2e6;border-radius:7px;
+                    font-size:1em;margin-bottom:14px;font-family:inherit;}
+.input-group input:focus{outline:none;border-color:#00b4d8;box-shadow:0 0 0 3px rgba(0,180,216,0.15);}
+.qr-area{margin-top:20px;}
+.qr-area img{display:block;margin:12px auto;border:2px solid rgba(255,255,255,0.3);border-radius:8px;
+             background:white;padding:4px;}
+.dl-btn{display:none;padding:12px 36px;font-size:1.05em;background:white;color:#0f3460;
+        border:none;border-radius:8px;cursor:pointer;font-weight:bold;margin-top:12px;
+        text-decoration:none;transition:background 0.2s;}
+.dl-btn:hover{background:#e8f0fe;}
+</style>
+<script>
+var QRCode=function(t){"use strict";var r,e=function(){return"function"==typeof Promise&&Promise.prototype&&Promise.prototype.then},n=[0,26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706],o=function(t){if(!t)throw new Error('"version" cannot be null or undefined');if(t<1||t>40)throw new Error('"version" should be in range from 1 to 40');return 4*t+17},a=function(t){return n[t]},i=function(t){for(var r=0;0!==t;)r++,t>>>=1;return r},u=function(t){if("function"!=typeof t)throw new Error('"toSJISFunc" is not a valid function.');r=t},s=function(){return void 0!==r},f=function(t){return r(t)};function h(t,r){return t(r={exports:{}},r.exports),r.exports}var c=h((function(t,r){r.L={bit:1},r.M={bit:0},r.Q={bit:3},r.H={bit:2},r.isValid=function(t){return t&&void 0!==t.bit&&t.bit>=0&&t.bit<4},r.from=function(t,e){if(r.isValid(t))return t;try{return function(t){if("string"!=typeof t)throw new Error("Param is not a string");switch(t.toLowerCase()){case"l":case"low":return r.L;case"m":case"medium":return r.M;case"q":case"quartile":return r.Q;case"h":case"high":return r.H;default:throw new Error("Unknown EC Level: "+t)}}(t)}catch(t){return e}}}));c.L,c.M,c.Q,c.H,c.isValid;function g(){this.buffer=[],this.length=0}g.prototype={get:function(t){var r=Math.floor(t/8);return 1==(this.buffer[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e++)this.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return this.length},putBit:function(t){var r=Math.floor(this.length/8);this.buffer.length<=r&&this.buffer.push(0),t&&(this.buffer[r]|=128>>>this.length%8),this.length++}};var d=g;function l(t){if(!t||t<1)throw new Error("BitMatrix size must be defined and greater than 0");this.size=t,this.data=new Uint8Array(t*t),this.reservedBit=new Uint8Array(t*t)}l.prototype.set=function(t,r,e,n){var o=t*this.size+r;this.data[o]=e,n&&(this.reservedBit[o]=!0)},l.prototype.get=function(t,r){return this.data[t*this.size+r]},l.prototype.xor=function(t,r,e){this.data[t*this.size+r]^=e},l.prototype.isReserved=function(t,r){return this.reservedBit[t*this.size+r]};var v=l,p=h((function(t,r){var e=o;r.getRowColCoords=function(t){if(1===t)return[];for(var r=Math.floor(t/7)+2,n=e(t),o=145===n?26:2*Math.ceil((n-13)/(2*r-2)),a=[n-7],i=1;i<r-1;i++)a[i]=a[i-1]-o;return a.push(6),a.reverse()},r.getPositions=function(t){for(var e=[],n=r.getRowColCoords(t),o=n.length,a=0;a<o;a++)for(var i=0;i<o;i++)0===a&&0===i||0===a&&i===o-1||a===o-1&&0===i||e.push([n[a],n[i]]);return e}}));p.getRowColCoords,p.getPositions;var w=o,m=function(t){var r=w(t);return[[0,0],[r-7,0],[0,r-7]]},E=h((function(t,r){r.Patterns={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7};var e=3,n=3,o=40,a=10;function i(t,e,n){switch(t){case r.Patterns.PATTERN000:return(e+n)%2==0;case r.Patterns.PATTERN001:return e%2==0;case r.Patterns.PATTERN010:return n%3==0;case r.Patterns.PATTERN011:return(e+n)%3==0;case r.Patterns.PATTERN100:return(Math.floor(e/2)+Math.floor(n/3))%2==0;case r.Patterns.PATTERN101:return e*n%2+e*n%3==0;case r.Patterns.PATTERN110:return(e*n%2+e*n%3)%2==0;case r.Patterns.PATTERN111:return(e*n%3+(e+n)%2)%2==0;default:throw new Error("bad maskPattern:"+t)}}r.isValid=function(t){return null!=t&&""!==t&&!isNaN(t)&&t>=0&&t<=7},r.from=function(t){return r.isValid(t)?parseInt(t,10):void 0},r.getPenaltyN1=function(t){for(var r=t.size,n=0,o=0,a=0,i=null,u=null,s=0;s<r;s++){o=a=0,i=u=null;for(var f=0;f<r;f++){var h=t.get(s,f);h===i?o++:(o>=5&&(n+=e+(o-5)),i=h,o=1),(h=t.get(f,s))===u?a++:(a>=5&&(n+=e+(a-5)),u=h,a=1)}o>=5&&(n+=e+(o-5)),a>=5&&(n+=e+(a-5))}return n},r.getPenaltyN2=function(t){for(var r=t.size,e=0,o=0;o<r-1;o++)for(var a=0;a<r-1;a++){var i=t.get(o,a)+t.get(o,a+1)+t.get(o+1,a)+t.get(o+1,a+1);4!==i&&0!==i||e++}return e*n},r.getPenaltyN3=function(t){for(var r=t.size,e=0,n=0,a=0,i=0;i<r;i++){n=a=0;for(var u=0;u<r;u++)n=n<<1&2047|t.get(i,u),u>=10&&(1488===n||93===n)&&e++,a=a<<1&2047|t.get(u,i),u>=10&&(1488===a||93===a)&&e++}return e*o},r.getPenaltyN4=function(t){for(var r=0,e=t.data.length,n=0;n<e;n++)r+=t.data[n];return Math.abs(Math.ceil(100*r/e/5)-10)*a},r.applyMask=function(t,r){for(var e=r.size,n=0;n<e;n++)for(var o=0;o<e;o++)r.isReserved(o,n)||r.xor(o,n,i(t,o,n))},r.getBestMask=function(t,e){for(var n=Object.keys(r.Patterns).length,o=0,a=1/0,i=0;i<n;i++){e(i),r.applyMask(i,t);var u=r.getPenaltyN1(t)+r.getPenaltyN2(t)+r.getPenaltyN3(t)+r.getPenaltyN4(t);r.applyMask(i,t),u<a&&(a=u,o=i)}return o}}));E.Patterns,E.isValid,E.getPenaltyN1,E.getPenaltyN2,E.getPenaltyN3,E.getPenaltyN4,E.applyMask,E.getBestMask;var y=[1,1,1,1,1,1,1,1,1,1,2,2,1,2,2,4,1,2,4,4,2,4,4,4,2,4,6,5,2,4,6,6,2,5,8,8,4,5,8,8,4,5,8,11,4,8,10,11,4,9,12,16,4,9,16,16,6,10,12,18,6,10,17,16,6,11,16,19,6,13,18,21,7,14,21,25,8,16,20,25,8,17,23,25,9,17,23,34,9,18,25,30,10,20,27,32,12,21,29,35,12,23,34,37,12,25,34,40,13,26,35,42,14,28,38,45,15,29,40,48,16,31,43,51,17,33,45,54,18,35,48,57,19,37,51,60,19,38,53,63,20,40,56,66,21,43,59,70,22,45,62,74,24,47,65,77,25,49,68,81],A=[7,10,13,17,10,16,22,28,15,26,36,44,20,36,52,64,26,48,72,88,36,64,96,112,40,72,108,130,48,88,132,156,60,110,160,192,72,130,192,224,80,150,224,264,96,176,260,308,104,198,288,352,120,216,320,384,132,240,360,432,144,280,408,480,168,308,448,532,180,338,504,588,196,364,546,650,224,416,600,700,224,442,644,750,252,476,690,816,270,504,750,900,300,560,810,960,312,588,870,1050,336,644,952,1110,360,700,1020,1200,390,728,1050,1260,420,784,1140,1350,450,812,1200,1440,480,868,1290,1530,510,924,1350,1620,540,980,1440,1710,570,1036,1530,1800,570,1064,1590,1890,600,1120,1680,1980,630,1204,1770,2100,660,1260,1860,2220,720,1316,1950,2310,750,1372,2040,2430],I=function(t,r){switch(r){case c.L:return y[4*(t-1)+0];case c.M:return y[4*(t-1)+1];case c.Q:return y[4*(t-1)+2];case c.H:return y[4*(t-1)+3];default:return}},M=function(t,r){switch(r){case c.L:return A[4*(t-1)+0];case c.M:return A[4*(t-1)+1];case c.Q:return A[4*(t-1)+2];case c.H:return A[4*(t-1)+3];default:return}},N=new Uint8Array(512),B=new Uint8Array(256);!function(){for(var t=1,r=0;r<255;r++)N[r]=t,B[t]=r,256&(t<<=1)&&(t^=285);for(var e=255;e<512;e++)N[e]=N[e-255]}();var C=function(t){return N[t]},P=function(t,r){return 0===t||0===r?0:N[B[t]+B[r]]},R=h((function(t,r){r.mul=function(t,r){for(var e=new Uint8Array(t.length+r.length-1),n=0;n<t.length;n++)for(var o=0;o<r.length;o++)e[n+o]^=P(t[n],r[o]);return e},r.mod=function(t,r){for(var e=new Uint8Array(t);e.length-r.length>=0;){for(var n=e[0],o=0;o<r.length;o++)e[o]^=P(r[o],n);for(var a=0;a<e.length&&0===e[a];)a++;e=e.slice(a)}return e},r.generateECPolynomial=function(t){for(var e=new Uint8Array([1]),n=0;n<t;n++)e=r.mul(e,new Uint8Array([1,C(n)]));return e}}));R.mul,R.mod,R.generateECPolynomial;function T(t){this.genPoly=void 0,this.degree=t,this.degree&&this.initialize(this.degree)}T.prototype.initialize=function(t){this.degree=t,this.genPoly=R.generateECPolynomial(this.degree)},T.prototype.encode=function(t){if(!this.genPoly)throw new Error("Encoder not initialized");var r=new Uint8Array(t.length+this.degree);r.set(t);var e=R.mod(r,this.genPoly),n=this.degree-e.length;if(n>0){var o=new Uint8Array(this.degree);return o.set(e,n),o}return e};var L=T,b=function(t){return!isNaN(t)&&t>=1&&t<=40},U="(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+",x="(?:(?![A-Z0-9 $%*+\\-./:]|"+(U=U.replace(/u/g,"\\u"))+")(?:.|[\r\n]))+",k=new RegExp(U,"g"),F=new RegExp("[^A-Z0-9 $%*+\\-./:]+","g"),S=new RegExp(x,"g"),D=new RegExp("[0-9]+","g"),Y=new RegExp("[A-Z $%*+\\-./:]+","g"),_=new RegExp("^"+U+"$"),z=new RegExp("^[0-9]+$"),H=new RegExp("^[A-Z0-9 $%*+\\-./:]+$"),J={KANJI:k,BYTE_KANJI:F,BYTE:S,NUMERIC:D,ALPHANUMERIC:Y,testKanji:function(t){return _.test(t)},testNumeric:function(t){return z.test(t)},testAlphanumeric:function(t){return H.test(t)}},K=h((function(t,r){r.NUMERIC={id:"Numeric",bit:1,ccBits:[10,12,14]},r.ALPHANUMERIC={id:"Alphanumeric",bit:2,ccBits:[9,11,13]},r.BYTE={id:"Byte",bit:4,ccBits:[8,16,16]},r.KANJI={id:"Kanji",bit:8,ccBits:[8,10,12]},r.MIXED={bit:-1},r.getCharCountIndicator=function(t,r){if(!t.ccBits)throw new Error("Invalid mode: "+t);if(!b(r))throw new Error("Invalid version: "+r);return r>=1&&r<10?t.ccBits[0]:r<27?t.ccBits[1]:t.ccBits[2]},r.getBestModeForData=function(t){return J.testNumeric(t)?r.NUMERIC:J.testAlphanumeric(t)?r.ALPHANUMERIC:J.testKanji(t)?r.KANJI:r.BYTE},r.toString=function(t){if(t&&t.id)return t.id;throw new Error("Invalid mode")},r.isValid=function(t){return t&&t.bit&&t.ccBits},r.from=function(t,e){if(r.isValid(t))return t;try{return function(t){if("string"!=typeof t)throw new Error("Param is not a string");switch(t.toLowerCase()){case"numeric":return r.NUMERIC;case"alphanumeric":return r.ALPHANUMERIC;case"kanji":return r.KANJI;case"byte":return r.BYTE;default:throw new Error("Unknown mode: "+t)}}(t)}catch(t){return e}}}));K.NUMERIC,K.ALPHANUMERIC,K.BYTE,K.KANJI,K.MIXED,K.getCharCountIndicator,K.getBestModeForData,K.isValid;var O=h((function(t,r){var e=i(7973);function n(t,r){return K.getCharCountIndicator(t,r)+4}function o(t,r){var e=0;return t.forEach((function(t){var o=n(t.mode,r);e+=o+t.getBitsLength()})),e}r.from=function(t,r){return b(t)?parseInt(t,10):r},r.getCapacity=function(t,r,e){if(!b(t))throw new Error("Invalid QR Code version");void 0===e&&(e=K.BYTE);var o=8*(a(t)-M(t,r));if(e===K.MIXED)return o;var i=o-n(e,t);switch(e){case K.NUMERIC:return Math.floor(i/10*3);case K.ALPHANUMERIC:return Math.floor(i/11*2);case K.KANJI:return Math.floor(i/13);case K.BYTE:default:return Math.floor(i/8)}},r.getBestVersionForData=function(t,e){var n,a=c.from(e,c.M);if(Array.isArray(t)){if(t.length>1)return function(t,e){for(var n=1;n<=40;n++){if(o(t,n)<=r.getCapacity(n,e,K.MIXED))return n}}(t,a);if(0===t.length)return 1;n=t[0]}else n=t;return function(t,e,n){for(var o=1;o<=40;o++)if(e<=r.getCapacity(o,n,t))return o}(n.mode,n.getLength(),a)},r.getEncodedBits=function(t){if(!b(t)||t<7)throw new Error("Invalid QR Code version");for(var r=t<<12;i(r)-e>=0;)r^=7973<<i(r)-e;return t<<12|r}}));O.getCapacity,O.getBestVersionForData,O.getEncodedBits;var Q=i(1335),V=function(t,r){for(var e=t.bit<<3|r,n=e<<10;i(n)-Q>=0;)n^=1335<<i(n)-Q;return 21522^(e<<10|n)};function q(t){this.mode=K.NUMERIC,this.data=t.toString()}q.getBitsLength=function(t){return 10*Math.floor(t/3)+(t%3?t%3*3+1:0)},q.prototype.getLength=function(){return this.data.length},q.prototype.getBitsLength=function(){return q.getBitsLength(this.data.length)},q.prototype.write=function(t){var r,e,n;for(r=0;r+3<=this.data.length;r+=3)e=this.data.substr(r,3),n=parseInt(e,10),t.put(n,10);var o=this.data.length-r;o>0&&(e=this.data.substr(r),n=parseInt(e,10),t.put(n,3*o+1))};var j=q,$=["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"," ","$","%","*","+","-",".","/",":"];function X(t){this.mode=K.ALPHANUMERIC,this.data=t}X.getBitsLength=function(t){return 11*Math.floor(t/2)+t%2*6},X.prototype.getLength=function(){return this.data.length},X.prototype.getBitsLength=function(){return X.getBitsLength(this.data.length)},X.prototype.write=function(t){var r;for(r=0;r+2<=this.data.length;r+=2){var e=45*$.indexOf(this.data[r]);e+=$.indexOf(this.data[r+1]),t.put(e,11)}this.data.length%2&&t.put($.indexOf(this.data[r]),6)};var Z=X;function W(t){this.mode=K.BYTE,"string"==typeof t&&(t=function(t){for(var r=[],e=t.length,n=0;n<e;n++){var o=t.charCodeAt(n);if(o>=55296&&o<=56319&&e>n+1){var a=t.charCodeAt(n+1);a>=56320&&a<=57343&&(o=1024*(o-55296)+a-56320+65536,n+=1)}o<128?r.push(o):o<2048?(r.push(o>>6|192),r.push(63&o|128)):o<55296||o>=57344&&o<65536?(r.push(o>>12|224),r.push(o>>6&63|128),r.push(63&o|128)):o>=65536&&o<=1114111?(r.push(o>>18|240),r.push(o>>12&63|128),r.push(o>>6&63|128),r.push(63&o|128)):r.push(239,191,189)}return new Uint8Array(r).buffer}(t)),this.data=new Uint8Array(t)}W.getBitsLength=function(t){return 8*t},W.prototype.getLength=function(){return this.data.length},W.prototype.getBitsLength=function(){return W.getBitsLength(this.data.length)},W.prototype.write=function(t){for(var r=0,e=this.data.length;r<e;r++)t.put(this.data[r],8)};var G=W;function tt(t){this.mode=K.KANJI,this.data=t}tt.getBitsLength=function(t){return 13*t},tt.prototype.getLength=function(){return this.data.length},tt.prototype.getBitsLength=function(){return tt.getBitsLength(this.data.length)},tt.prototype.write=function(t){var r;for(r=0;r<this.data.length;r++){var e=f(this.data[r]);if(e>=33088&&e<=40956)e-=33088;else{if(!(e>=57408&&e<=60351))throw new Error("Invalid SJIS character: "+this.data[r]+"\nMake sure your charset is UTF-8");e-=49472}e=192*(e>>>8&255)+(255&e),t.put(e,13)}};var rt=tt,et=h((function(t){var r={single_source_shortest_paths:function(t,e,n){var o={},a={};a[e]=0;var i,u,s,f,h,c,g,d=r.PriorityQueue.make();for(d.push(e,0);!d.empty();)for(s in u=(i=d.pop()).value,f=i.cost,h=t[u]||{})h.hasOwnProperty(s)&&(c=f+h[s],g=a[s],(void 0===a[s]||g>c)&&(a[s]=c,d.push(s,c),o[s]=u));if(void 0!==n&&void 0===a[n]){var l=["Could not find a path from ",e," to ",n,"."].join("");throw new Error(l)}return o},extract_shortest_path_from_predecessor_list:function(t,r){for(var e=[],n=r;n;)e.push(n),n=t[n];return e.reverse(),e},find_path:function(t,e,n){var o=r.single_source_shortest_paths(t,e,n);return r.extract_shortest_path_from_predecessor_list(o,n)},PriorityQueue:{make:function(t){var e,n=r.PriorityQueue,o={};for(e in t=t||{},n)n.hasOwnProperty(e)&&(o[e]=n[e]);return o.queue=[],o.sorter=t.sorter||n.default_sorter,o},default_sorter:function(t,r){return t.cost-r.cost},push:function(t,r){var e={value:t,cost:r};this.queue.push(e),this.queue.sort(this.sorter)},pop:function(){return this.queue.shift()},empty:function(){return 0===this.queue.length}}};t.exports=r})),nt=h((function(t,r){function e(t){return unescape(encodeURIComponent(t)).length}function n(t,r,e){for(var n,o=[];null!==(n=t.exec(e));)o.push({data:n[0],index:n.index,mode:r,length:n[0].length});return o}function o(t){var r,e,o=n(J.NUMERIC,K.NUMERIC,t),a=n(J.ALPHANUMERIC,K.ALPHANUMERIC,t);return s()?(r=n(J.BYTE,K.BYTE,t),e=n(J.KANJI,K.KANJI,t)):(r=n(J.BYTE_KANJI,K.BYTE,t),e=[]),o.concat(a,r,e).sort((function(t,r){return t.index-r.index})).map((function(t){return{data:t.data,mode:t.mode,length:t.length}}))}function a(t,r){switch(r){case K.NUMERIC:return j.getBitsLength(t);case K.ALPHANUMERIC:return Z.getBitsLength(t);case K.KANJI:return rt.getBitsLength(t);case K.BYTE:return G.getBitsLength(t)}}function i(t,r){var e,n=K.getBestModeForData(t);if((e=K.from(r,n))!==K.BYTE&&e.bit<n.bit)throw new Error('"'+t+'" cannot be encoded with mode '+K.toString(e)+".\n Suggested mode is: "+K.toString(n));switch(e!==K.KANJI||s()||(e=K.BYTE),e){case K.NUMERIC:return new j(t);case K.ALPHANUMERIC:return new Z(t);case K.KANJI:return new rt(t);case K.BYTE:return new G(t)}}r.fromArray=function(t){return t.reduce((function(t,r){return"string"==typeof r?t.push(i(r,null)):r.data&&t.push(i(r.data,r.mode)),t}),[])},r.fromString=function(t,n){for(var i=function(t,r){for(var e={},n={start:{}},o=["start"],i=0;i<t.length;i++){for(var u=t[i],s=[],f=0;f<u.length;f++){var h=u[f],c=""+i+f;s.push(c),e[c]={node:h,lastCount:0},n[c]={};for(var g=0;g<o.length;g++){var d=o[g];e[d]&&e[d].node.mode===h.mode?(n[d][c]=a(e[d].lastCount+h.length,h.mode)-a(e[d].lastCount,h.mode),e[d].lastCount+=h.length):(e[d]&&(e[d].lastCount=h.length),n[d][c]=a(h.length,h.mode)+4+K.getCharCountIndicator(h.mode,r))}}o=s}for(var l=0;l<o.length;l++)n[o[l]].end=0;return{map:n,table:e}}(function(t){for(var r=[],n=0;n<t.length;n++){var o=t[n];switch(o.mode){case K.NUMERIC:r.push([o,{data:o.data,mode:K.ALPHANUMERIC,length:o.length},{data:o.data,mode:K.BYTE,length:o.length}]);break;case K.ALPHANUMERIC:r.push([o,{data:o.data,mode:K.BYTE,length:o.length}]);break;case K.KANJI:r.push([o,{data:o.data,mode:K.BYTE,length:e(o.data)}]);break;case K.BYTE:r.push([{data:o.data,mode:K.BYTE,length:e(o.data)}])}}return r}(o(t)),n),u=et.find_path(i.map,"start","end"),s=[],f=1;f<u.length-1;f++)s.push(i.table[u[f]].node);return r.fromArray(function(t){return t.reduce((function(t,r){var e=t.length-1>=0?t[t.length-1]:null;return e&&e.mode===r.mode?(t[t.length-1].data+=r.data,t):(t.push(r),t)}),[])}(s))},r.rawSplit=function(t){return r.fromArray(o(t))}}));function ot(t,r,e){var n,o,a=t.size,i=V(r,e);for(n=0;n<15;n++)o=1==(i>>n&1),n<6?t.set(n,8,o,!0):n<8?t.set(n+1,8,o,!0):t.set(a-15+n,8,o,!0),n<8?t.set(8,a-n-1,o,!0):n<9?t.set(8,15-n-1+1,o,!0):t.set(8,15-n-1,o,!0);t.set(a-8,8,1,!0)}function at(t,r,e){var n=new d;e.forEach((function(r){n.put(r.mode.bit,4),n.put(r.getLength(),K.getCharCountIndicator(r.mode,t)),r.write(n)}));var o=8*(a(t)-M(t,r));for(n.getLengthInBits()+4<=o&&n.put(0,4);n.getLengthInBits()%8!=0;)n.putBit(0);for(var i=(o-n.getLengthInBits())/8,u=0;u<i;u++)n.put(u%2?17:236,8);return function(t,r,e){for(var n=a(r),o=M(r,e),i=n-o,u=I(r,e),s=u-n%u,f=Math.floor(n/u),h=Math.floor(i/u),c=h+1,g=f-h,d=new L(g),l=0,v=new Array(u),p=new Array(u),w=0,m=new Uint8Array(t.buffer),E=0;E<u;E++){var y=E<s?h:c;v[E]=m.slice(l,l+y),p[E]=d.encode(v[E]),l+=y,w=Math.max(w,y)}var A,N,B=new Uint8Array(n),C=0;for(A=0;A<w;A++)for(N=0;N<u;N++)A<v[N].length&&(B[C++]=v[N][A]);for(A=0;A<g;A++)for(N=0;N<u;N++)B[C++]=p[N][A];return B}(n,t,r)}function it(t,r,e,n){var a;if(Array.isArray(t))a=nt.fromArray(t);else{if("string"!=typeof t)throw new Error("Invalid data");var i=r;if(!i){var u=nt.rawSplit(t);i=O.getBestVersionForData(u,e)}a=nt.fromString(t,i||40)}var s=O.getBestVersionForData(a,e);if(!s)throw new Error("The amount of data is too big to be stored in a QR Code");if(r){if(r<s)throw new Error("\nThe chosen QR Code version cannot contain this amount of data.\nMinimum version required to store current data is: "+s+".\n")}else r=s;var f=at(r,e,a),h=o(r),c=new v(h);return function(t,r){for(var e=t.size,n=m(r),o=0;o<n.length;o++)for(var a=n[o][0],i=n[o][1],u=-1;u<=7;u++)if(!(a+u<=-1||e<=a+u))for(var s=-1;s<=7;s++)i+s<=-1||e<=i+s||(u>=0&&u<=6&&(0===s||6===s)||s>=0&&s<=6&&(0===u||6===u)||u>=2&&u<=4&&s>=2&&s<=4?t.set(a+u,i+s,!0,!0):t.set(a+u,i+s,!1,!0))}(c,r),function(t){for(var r=t.size,e=8;e<r-8;e++){var n=e%2==0;t.set(e,6,n,!0),t.set(6,e,n,!0)}}(c),function(t,r){for(var e=p.getPositions(r),n=0;n<e.length;n++)for(var o=e[n][0],a=e[n][1],i=-2;i<=2;i++)for(var u=-2;u<=2;u++)-2===i||2===i||-2===u||2===u||0===i&&0===u?t.set(o+i,a+u,!0,!0):t.set(o+i,a+u,!1,!0)}(c,r),ot(c,e,0),r>=7&&function(t,r){for(var e,n,o,a=t.size,i=O.getEncodedBits(r),u=0;u<18;u++)e=Math.floor(u/3),n=u%3+a-8-3,o=1==(i>>u&1),t.set(e,n,o,!0),t.set(n,e,o,!0)}(c,r),function(t,r){for(var e=t.size,n=-1,o=e-1,a=7,i=0,u=e-1;u>0;u-=2)for(6===u&&u--;;){for(var s=0;s<2;s++)if(!t.isReserved(o,u-s)){var f=!1;i<r.length&&(f=1==(r[i]>>>a&1)),t.set(o,u-s,f),-1===--a&&(i++,a=7)}if((o+=n)<0||e<=o){o-=n,n=-n;break}}}(c,f),isNaN(n)&&(n=E.getBestMask(c,ot.bind(null,c,e))),E.applyMask(n,c),ot(c,e,n),{modules:c,version:r,errorCorrectionLevel:e,maskPattern:n,segments:a}}nt.fromArray,nt.fromString,nt.rawSplit;var ut=function(t,r){if(void 0===t||""===t)throw new Error("No input text");var e,n,o=c.M;return void 0!==r&&(o=c.from(r.errorCorrectionLevel,c.M),e=O.from(r.version),n=E.from(r.maskPattern),r.toSJISFunc&&u(r.toSJISFunc)),it(t,e,o,n)},st=h((function(t,r){function e(t){if("number"==typeof t&&(t=t.toString()),"string"!=typeof t)throw new Error("Color should be defined as hex string");var r=t.slice().replace("#","").split("");if(r.length<3||5===r.length||r.length>8)throw new Error("Invalid hex color: "+t);3!==r.length&&4!==r.length||(r=Array.prototype.concat.apply([],r.map((function(t){return[t,t]})))),6===r.length&&r.push("F","F");var e=parseInt(r.join(""),16);return{r:e>>24&255,g:e>>16&255,b:e>>8&255,a:255&e,hex:"#"+r.slice(0,6).join("")}}r.getOptions=function(t){t||(t={}),t.color||(t.color={});var r=void 0===t.margin||null===t.margin||t.margin<0?4:t.margin,n=t.width&&t.width>=21?t.width:void 0,o=t.scale||4;return{width:n,scale:n?4:o,margin:r,color:{dark:e(t.color.dark||"#000000ff"),light:e(t.color.light||"#ffffffff")},type:t.type,rendererOpts:t.rendererOpts||{}}},r.getScale=function(t,r){return r.width&&r.width>=t+2*r.margin?r.width/(t+2*r.margin):r.scale},r.getImageWidth=function(t,e){var n=r.getScale(t,e);return Math.floor((t+2*e.margin)*n)},r.qrToImageData=function(t,e,n){for(var o=e.modules.size,a=e.modules.data,i=r.getScale(o,n),u=Math.floor((o+2*n.margin)*i),s=n.margin*i,f=[n.color.light,n.color.dark],h=0;h<u;h++)for(var c=0;c<u;c++){var g=4*(h*u+c),d=n.color.light;if(h>=s&&c>=s&&h<u-s&&c<u-s)d=f[a[Math.floor((h-s)/i)*o+Math.floor((c-s)/i)]?1:0];t[g++]=d.r,t[g++]=d.g,t[g++]=d.b,t[g]=d.a}}}));st.getOptions,st.getScale,st.getImageWidth,st.qrToImageData;var ft=h((function(t,r){r.render=function(t,r,e){var n=e,o=r;void 0!==n||r&&r.getContext||(n=r,r=void 0),r||(o=function(){try{return document.createElement("canvas")}catch(t){throw new Error("You need to specify a canvas element")}}()),n=st.getOptions(n);var a=st.getImageWidth(t.modules.size,n),i=o.getContext("2d"),u=i.createImageData(a,a);return st.qrToImageData(u.data,t,n),function(t,r,e){t.clearRect(0,0,r.width,r.height),r.style||(r.style={}),r.height=e,r.width=e,r.style.height=e+"px",r.style.width=e+"px"}(i,o,a),i.putImageData(u,0,0),o},r.renderToDataURL=function(t,e,n){var o=n;void 0!==o||e&&e.getContext||(o=e,e=void 0),o||(o={});var a=r.render(t,e,o),i=o.type||"image/png",u=o.rendererOpts||{};return a.toDataURL(i,u.quality)}}));ft.render,ft.renderToDataURL;var gt=function(t,r,e){var n=st.getOptions(r),o=t.modules.size,a=t.modules.data,i=o+2*n.margin,u=n.color.light.a?"<path "+function(t,r){var e=t.a/255,n=r+'="'+t.hex+'"';return e<1?n+" "+r+'-opacity="'+e.toFixed(2).slice(1)+'"':n}(n.color.light,"fill")+' d="M0 0h'+i+"v"+i+'H0z"/>':"",s="<path "+function(t,r){var e=t.a/255,n=r+'="'+t.hex+'"';return e<1?n+" "+r+'-opacity="'+e.toFixed(2).slice(1)+'"':n}(n.color.dark,"stroke")+' d="'+function(t,r,e){for(var n="",o=0,a=!1,i=0,u=0;u<t.length;u++){var s=Math.floor(u%r),f=Math.floor(u/r);s||a||(a=!0),t[u]?(i++,u>0&&s>0&&t[u-1]||(n+=a?function(t,r,e){return t+r+(void 0!==e?" "+e:"")}("M",s+e,.5+f+e):function(t,r,e){return t+r+(void 0!==e?" "+e:"")}("m",o,0),o=0,a=!1),s+1<r&&t[u+1]||(n+=function(t,r,e){return t+r+(void 0!==e?" "+e:"")}("h",i),i=0)):o++}return n}(a,o,n.margin)+'"/>',f='viewBox="0 0 '+i+" "+i+'"';return'<svg xmlns="http://www.w3.org/2000/svg" '+(n.width?'width="'+n.width+'" height="'+n.width+'" ':"")+f+' shape-rendering="crispEdges">'+u+s+"</svg>\n"};return t.create=ut,t.toCanvas=function(t,r,n,o){var a=[].slice.call(arguments,1),i=a.length,u="function"==typeof a[i-1];if(!u&&!e())throw new Error("Callback required as last argument");if(!u){if(i<1)throw new Error("Too few arguments provided");return 1===i?(n=r,r=o=void 0):2!==i||r.getContext||(o=n,n=r,r=void 0),new Promise((function(e,a){try{var i=ut(n,o);e(ft.render(i,r,o))}catch(t){a(t)}}))}if(i<2)throw new Error("Too few arguments provided");2===i?(a[1]=n,n=r,r=o=void 0):3===i&&(r.getContext&&void 0===a[2]?(a[2]=o,o=void 0):(a[2]=o,o=n,n=r,r=void 0));try{var s=ut(n,o);a[i-1](null,ft.render(s,r,o))}catch(t){a[i-1](t)}},t.toDataURL=function(t,r,n,o){var a=[].slice.call(arguments,1),i=a.length,u="function"==typeof a[i-1];if(!u&&!e())throw new Error("Callback required");if(!u){if(i<1)throw new Error("Too few arguments");return 1===i?(n=r,r=o=void 0):2!==i||r.getContext||(o=n,n=r,r=void 0),new Promise((function(e,a){try{var i=ut(n,o);e(ft.renderToDataURL(i,r,o))}catch(t){a(t)}}))}if(i<2)throw new Error("Too few arguments");2===i?(a[1]=n,n=r,r=o=void 0):3===i&&(r.getContext&&void 0===a[2]?(a[2]=o,o=void 0):(a[2]=o,o=n,n=r,r=void 0));try{var s=ut(n,o);a[i-1](null,ft.renderToDataURL(s,r,o))}catch(t){a[i-1](t)}},t.toString=function(t,r,n,o){var a=[].slice.call(arguments,1),i=a.length,u="function"==typeof a[i-1];if(!u&&!e())throw new Error("Callback required");if(!u){if(i<1)throw new Error("Too few arguments");return 1===i?(n=r,r=o=void 0):2!==i||r.getContext||(o=n,n=r,r=void 0),new Promise((function(e,a){try{var i=ut(n,o);e(gt(i,o))}catch(t){a(t)}}))}if(i<2)throw new Error("Too few arguments");2===i?(a[1]=n,n=r,r=o=void 0):3===i&&(r.getContext&&void 0===a[2]?(a[2]=o,o=void 0):(a[2]=o,o=n,n=r,r=void 0));try{var s=ut(n,o);a[i-1](null,gt(s,o))}catch(t){a[i-1](t)}},Object.defineProperty(t,"__esModule",{value:!0}),t}({});
+</script>
+</head><body>
+<h1>ENCN205 Lab Sign-Off Quiz</h1>
+<div class="subtitle">Lab 4: Hydrological GIS Analysis — Buller River Catchment</div>
+<div class="meta-bar">
+<div class="meta-item">🔬 Lab 4: Hydrological Analysis</div>
+<div class="meta-item">❓ 10 questions per attempt</div>
+<div class="meta-item">✅ Pass mark: 8/10</div>
+</div>
+
+<div class="signoff-info">
+<strong>How this works:</strong> Complete Lab 4, then take this quiz. Each attempt draws 10 random questions from the pool.
+Score 8/10 or higher to generate your sign-off QR code. Show the QR to your TA, then upload the PNG to Learn.
+</div>
+
+<div id="start-screen">
+<div class="input-group">
+  <label for="sname">Full Name</label>
+  <input type="text" id="sname" placeholder="e.g., Aroha Smith">
+  <label for="sid">University ID</label>
+  <input type="text" id="sid" placeholder="e.g., 12345678">
+</div>
+<button class="start-btn" onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div id="quiz-area">
+<div class="attempt-bar" id="attempt-bar"></div>
+<div class="progress-wrap">
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="pb"></div></div>
+  <div class="progress-info"><span id="p-answered">0 / 10 answered</span><span id="p-correct">0 correct</span></div>
+</div>
+<div id="questions"></div>
+<div class="result-panel" id="result-panel">
+  <h2 id="r-title"></h2>
+  <div class="r-score" id="r-score"></div>
+  <div class="r-msg" id="r-msg"></div>
+  <div class="qr-area" id="qr-section" style="display:none;">
+    <img id="qr-img" alt="Sign-off QR code" style="display:none;max-width:460px;width:100%;">
+    <br><a class="dl-btn" id="dl-btn" href="#">Download Sign-Off PNG</a>
+  </div>
+  <button class="retry-btn" onclick="newAttempt()">Try Again (New Questions)</button>
+</div>
+</div>
+
+<div class="footer">
+ENCN205 Applied Data Analysis for Civil &amp; Natural Systems &bull; University of Canterbury &bull; Lab 4 Sign-Off Quiz &bull; Pool: 30 questions
+</div>
+
+<script>
+const POOL=[
+{"q":"What river catchment is studied in Lab 4?","opts":["The Waimakariri River catchment draining the Canterbury Plains near Christchurch","The Buller River catchment on the West Coast of the South Island near Westport","The Rakaia River catchment flowing through mid-Canterbury to the coast","The Clutha River catchment in central Otago, New Zealand's largest by discharge"],"ans":1,"exp":"Lab 4 analyses the Buller River catchment on the West Coast of the South Island. It covers approximately 6,400 km² and is one of New Zealand's major river systems, sourced from NIWA river network data.","topic":"Study Area","diff":1},
+{"q":"What file format stores the stream and catchment data in Lab 4?","opts":["Shapefile (.shp), which stores each feature class as a separate set of files","GeoJSON (.geojson), a lightweight text format commonly used for web mapping","GeoPackage (.gpkg), a single-file format that supports multiple layers with CRS metadata","CSV (.csv) with WKT geometry columns parsed by geopandas during import"],"ans":2,"exp":"The data is stored in buller_catchment.gpkg, a GeoPackage file containing three layers (streams, subcatchments, basins). GeoPackage is preferred because it stores multiple layers in a single file with full CRS metadata.","topic":"Data Loading","diff":1},
+{"q":"How many layers are in the buller_catchment.gpkg file?","opts":["One layer containing all streams, subcatchments, and basins in a single table","Two layers: one for stream network lines and one for catchment boundary polygons","Three layers: streams as lines, subcatchments as polygons, and basins as polygons","Five layers: streams, subcatchments, basins, elevation raster, and rainfall grid"],"ans":2,"exp":"The GeoPackage contains three layers: streams (3,241 line features), subcatchments (3,241 polygon features), and basins (1,458 polygon features). Each layer is loaded separately using gpd.read_file() with the layer= parameter.","topic":"Data Loading","diff":1},
+{"q":"What geometry type are stream features stored as?","opts":["Point geometries representing sampling locations along each stream centreline","Polygon geometries representing the buffered corridor around each stream reach","LineString or MultiLineString geometries representing the centreline of each reach","Raster grid cells encoding stream presence as binary values in each pixel"],"ans":2,"exp":"Streams are stored as LineString or MultiLineString geometries — linear features representing the centreline of each stream reach. This is a new geometry type introduced in Lab 4; previous labs used Points and Polygons.","topic":"Geometry Types","diff":1},
+{"q":"What CRS is all the Buller catchment data stored in?","opts":["WGS84 geographic coordinates (EPSG:4326) with latitude and longitude in degrees","NZTM2000 projected coordinates (EPSG:2193) with eastings and northings in metres","NZGD2000 geographic coordinates (EPSG:4167) with latitude and longitude in degrees","Web Mercator projected coordinates (EPSG:3857) used for online tile-based mapping"],"ans":1,"exp":"All data uses NZTM2000 (EPSG:2193), a projected CRS with coordinates in metres. This is essential for computing correct stream lengths and catchment areas.","topic":"CRS","diff":1},
+{"q":"How do you compute the length of a LineString geometry in geopandas?","opts":["Use the .area property which returns the spatial extent of any geometry type","Use the .geometry.length property which returns line length in CRS units","Use the .distance() method which computes Euclidean distance between endpoints","Use the Python built-in len(geometry) to count the number of coordinate vertices"],"ans":1,"exp":".geometry.length returns the length of each line geometry in CRS units. In NZTM2000, this gives length in metres. The lab compared these computed lengths against pre-computed length_m attributes to verify consistency.","topic":"Stream Lengths","diff":1},
+{"q":"Why would .geometry.length give meaningless results if the data were in WGS84 instead of NZTM2000?","opts":["WGS84 does not support line geometries so geopandas would raise a CRS type error","Length would be returned in degrees rather than metres, giving unusable numeric values","WGS84 file sizes are too large for geopandas to perform efficient length calculations","The .length property only operates on polygon geometries and ignores line features"],"ans":1,"exp":".length returns values in CRS units. In NZTM2000 (metres), you get real-world distances. In WGS84 (degrees), you get lengths in degrees — a meaningless unit for stream length. Always use a projected CRS for distance calculations.","topic":"CRS","diff":2},
+{"q":"Approximately how long is the total Buller River stream network?","opts":["About 900 km, reflecting only the main stem channel from source to sea","About 3,000 km, counting the main river and its largest tributary branches","About 9,100 km, summing every individual stream reach across the full network","About 25,000 km, including all mapped ephemeral and intermittent flow paths"],"ans":2,"exp":"The total network length across all 3,241 stream reaches is approximately 9,144 km. The mean reach length is about 2,821 m and the longest single reach is about 23.6 km.","topic":"Stream Lengths","diff":2},
+{"q":"What is the formula for Miller's compactness ratio (circularity ratio)?","opts":["Area divided by Perimeter (A / P), giving a simple shape efficiency metric","Perimeter divided by Area (P / A), which increases for more complex boundaries","4 times pi times Area divided by Perimeter squared (4piA / P squared)","Square root of Area divided by pi (sqrt(A / pi)), the equivalent circle radius"],"ans":2,"exp":"Miller's circularity ratio = 4 × pi × A / P². A perfect circle has a value of 1.0; lower values indicate more elongated shapes. Compact catchments concentrate runoff faster, producing higher peak flows.","topic":"Morphometry","diff":2},
+{"q":"A catchment with a compactness ratio close to 1.0 is:","opts":["Very elongated with a long narrow shape that delays runoff concentration","Nearly circular with a compact shape that concentrates runoff to the outlet","Irregularly shaped with many indentations creating a complex boundary form","Very small in area, meaning less rainfall is captured within its boundaries"],"ans":1,"exp":"A compactness ratio of 1.0 means a perfect circle. Values near 1.0 indicate compact, roughly circular catchments. These concentrate runoff faster and produce higher peak flows with shorter lag times compared to elongated catchments.","topic":"Morphometry","diff":1},
+{"q":"Why does catchment shape matter for flood engineering?","opts":["Compact catchments receive less total rainfall because they cover a smaller geographic extent","Elongated catchments have higher drainage density because tributaries are spread more widely","Compact catchments concentrate runoff faster, producing higher peak flows and shorter lag times","Shape only affects the aesthetic appearance on maps and has no hydrological significance"],"ans":2,"exp":"Compact (circular) catchments deliver water from all parts of the catchment to the outlet at roughly the same time, creating higher peak flows. Elongated catchments spread the runoff arrival over time, producing lower but longer-duration flows.","topic":"Morphometry","diff":2},
+{"q":"What is drainage density?","opts":["The total number of stream reaches per catchment, counted from the stream feature layer","Total stream length divided by catchment area, typically measured in km per km squared","The average depth of stream channels in a catchment measured from cross-section surveys","The ratio of Strahler stream order to total catchment size measured in km squared"],"ans":1,"exp":"Drainage density (D_d) = total stream length / catchment area, typically in km/km². It measures how finely dissected a landscape is by channels. Higher values mean water reaches channels faster, producing flashier flood responses.","topic":"Drainage Density","diff":1},
+{"q":"A drainage density of 3+ km/km² indicates:","opts":["Low density terrain with permeable soils and flat topography that absorbs most rainfall","Moderate density terrain that is typical of most New Zealand catchment landscapes","High density terrain with impermeable soils, steep slopes, and high rainfall totals","No surface drainage, indicating an internally draining basin with no outlet to the sea"],"ans":2,"exp":"Drainage density ranges: <1 = low (permeable soils, flat), 1-3 = moderate (typical NZ), >3 = high (impermeable soils, steep, high rainfall). The Buller catchment has high drainage density due to West Coast rainfall and steep terrain.","topic":"Drainage Density","diff":2},
+{"q":"How was drainage density computed per sub-catchment in Lab 4?","opts":["Using a single formula applied to the entire catchment to get one overall density value","Grouping stream lengths by cat_id, merging to sub-catchments, then dividing length by area","Counting the total number of stream reaches per sub-catchment and normalising by area","Using a built-in geopandas drainage density function that automates the full calculation"],"ans":1,"exp":"Stream lengths were grouped by cat_id using .groupby().sum(), then merged to the sub-catchments DataFrame using .merge(). Drainage density was calculated as total_stream_length_km / area_km2 for each sub-catchment.","topic":"Drainage Density","diff":2},
+{"q":"What does the .dissolve() operation do in geopandas?","opts":["Deletes selected features from a GeoDataFrame based on an attribute filter condition","Merges geometries that share a common attribute value and aggregates other columns","Splits large polygon features into smaller pieces based on a spatial grid overlay","Converts polygon geometries to their centroid point representations for analysis"],"ans":1,"exp":".dissolve(by='column', aggfunc={...}) merges both the geometries (spatial union) and attributes (aggregation like sum, mean, count) of features sharing the same group key. In Lab 4, sub-catchments were dissolved into parent basins.","topic":"Dissolve","diff":1},
+{"q":"In Lab 4, sub-catchments were dissolved into basins using which attribute?","opts":["The cat_id column that uniquely identifies each individual sub-catchment feature","The area_km2 column that groups sub-catchments by similar area size ranges","The parent3 column that links each sub-catchment to its parent order-3 basin","The geometry column that groups sub-catchments by spatial proximity to neighbours"],"ans":2,"exp":"The parent3 column links each sub-catchment to its parent order-3 basin. Dissolving by parent3 merged the 3,241 sub-catchments into 1,291 basins, aggregating area (sum) and counting sub-catchments per basin.","topic":"Dissolve","diff":2},
+{"q":"What aggregation function should you use for area when dissolving sub-catchments into basins?","opts":["Mean, which gives the average sub-catchment area representing typical conditions","Max, which selects the largest sub-catchment area as the basin representative","Count, which tallies how many sub-catchments were merged into each basin","Sum, which adds all sub-catchment areas to give the correct total basin area"],"ans":3,"exp":"When merging sub-catchments into basins, areas must be summed because the total basin area is the sum of its constituent sub-catchment areas. Using mean or max would give incorrect basin areas.","topic":"Dissolve","diff":1},
+{"q":"What is hierarchical spatial aggregation?","opts":["Sorting features by area from largest to smallest to create a ranked attribute table","Describing the same landscape at multiple spatial scales using nested boundary levels","Converting vector data to raster format at progressively coarser grid resolutions","Filtering features by attribute hierarchies to select subsets for spatial analysis"],"ans":1,"exp":"Hierarchical spatial aggregation means viewing data at nested scales — e.g., sub-catchments within basins, or road segments within routes. In Lab 4, 3,241 sub-catchments nested within 1,291 basins demonstrates this concept.","topic":"Hierarchical Aggregation","diff":2},
+{"q":"What is Strahler stream order?","opts":["A measure of stream flow velocity based on channel gradient and cross-section area","A hierarchical classification where two order-n streams join to form order n plus one","The chronological order in which streams formed based on geological dating evidence","A ranking of individual streams by their total measured length from source to confluence"],"ans":1,"exp":"Strahler ordering classifies stream hierarchy: two order-1 streams join to form order-2, two order-2 streams form order-3, etc. It describes the branching complexity of the river network and is fundamental to Horton's Laws.","topic":"Horton's Laws","diff":2},
+{"q":"What is the bifurcation ratio (R_b)?","opts":["The ratio of total stream length to total catchment area for a given stream order","The ratio of the number of streams of one order to the number of the next higher order","The ratio of average stream channel depth to average bankfull channel width per order","The ratio of total annual rainfall input to total measured annual runoff at the outlet"],"ans":1,"exp":"R_b = N_n / N_(n+1), where N_n is the number of streams of order n. A typical range is 3-5. In the Buller catchment, R_b was approximately 2.22, indicating the network branching pattern.","topic":"Horton's Laws","diff":2},
+{"q":"What is the typical range of bifurcation ratios for natural river networks?","opts":["Between 0.5 and 1.5, indicating roughly equal numbers of streams at each order level","Between 3 and 5, meaning each order has roughly 3 to 5 times more streams than the next","Between 10 and 20, reflecting the rapid increase in tributaries at lower stream orders","Between 50 and 100, because headwater streams vastly outnumber higher-order channels"],"ans":1,"exp":"Natural river networks typically have bifurcation ratios between 3 and 5. This means roughly 3-5 tributaries of one order feed into each stream of the next higher order. The Buller's R_b of ~2.22 is on the lower end.","topic":"Horton's Laws","diff":2},
+{"q":"What is the length ratio (R_l) in Horton's Laws?","opts":["Total stream length divided by total catchment length measured along the main channel","The ratio of mean stream length at one order to mean stream length at the next lower order","The ratio of the single longest stream to the single shortest stream in the entire network","Stream length divided by average channel width, giving a measure of channel proportionality"],"ans":1,"exp":"R_l = mean_L_(n+1) / mean_L_n — the ratio of mean stream length at one order to the mean length at the next lower order. Typical range is 1.5-3.5, meaning streams roughly double in length with each order increase.","topic":"Horton's Laws","diff":2},
+{"q":"Why does the Buller catchment have higher drainage density than the Canterbury Plains?","opts":["The Buller has more sealed roads and urban surfaces that increase measured channel density","The West Coast receives much higher rainfall and has steeper terrain with less permeable geology","The Canterbury Plains has more stream channels but they are unmapped in the NIWA dataset","The Buller is a much smaller catchment so fewer streams are needed to produce high density"],"ans":1,"exp":"The West Coast receives 3-5x more rainfall than Canterbury, has steep mountain terrain, and less permeable rock. This creates a denser stream network. Canterbury's flat, permeable alluvial gravels absorb more water, producing fewer surface channels.","topic":"Drainage Density","diff":2},
+{"q":"How many stream reaches are in the Buller catchment dataset?","opts":["Approximately 500 stream reaches representing only the major river branches","Approximately 1,458 stream reaches matching the number of parent basin polygons","Approximately 3,241 stream reaches, each with a unique cat_id identifier","Approximately 10,000 stream reaches including all ephemeral flow paths"],"ans":2,"exp":"The streams layer contains 3,241 individual stream reaches (line features), each with a unique cat_id. These correspond one-to-one with the 3,241 sub-catchments in the subcatchments layer.","topic":"Data Understanding","diff":1},
+{"q":"What does the .explore() method create?","opts":["A static matplotlib figure saved as a PNG image in the working directory","An interactive Folium/Leaflet web map with zoom, pan, and feature popups","A three-dimensional terrain visualisation rendered using the pyvista library","A tabular data summary with descriptive statistics for all numeric columns"],"ans":1,"exp":".explore() creates an interactive Folium/Leaflet web map that you can zoom, pan, and click features to see attributes. In Lab 4, it was used to visualise the stream network and catchments interactively.","topic":"Visualisation","diff":1},
+{"q":"Why must you convert to WGS84 (EPSG:4326) before using .explore()?","opts":["Web map tile layers use WGS84 coordinates, so your data must be reprojected to match","WGS84 renders significantly faster than NZTM2000 in browser-based mapping libraries","The .explore() method only accepts geographic coordinate systems and rejects projected CRS","WGS84 provides higher spatial resolution than NZTM2000 for detailed web map display"],"ans":0,"exp":"Interactive web maps (Leaflet/Folium) use WGS84 tile layers (e.g., OpenStreetMap, CartoDB). Your GeoDataFrame must be in the same CRS to align correctly. Use .to_crs('EPSG:4326') before calling .explore().","topic":"Visualisation","diff":2},
+{"q":"How do you load a specific layer from a GeoPackage file?","opts":["gpd.read_file('file.gpkg', sheet='layer_name') using the sheet parameter","gpd.read_file('file.gpkg', layer='layer_name') using the layer parameter","gpd.read_layer('file.gpkg', 'layer_name') using a dedicated layer function","gpd.open('file.gpkg')['layer_name'] using dictionary-style index access"],"ans":1,"exp":"Use gpd.read_file('path.gpkg', layer='layer_name') to load a specific named layer from a multi-layer GeoPackage. Without the layer parameter, geopandas loads the first layer by default.","topic":"Data Loading","diff":1},
+{"q":"What does a flashy flood response mean in hydrology?","opts":["A flood event that produces reflective surface conditions visible from aerial imagery","A rapid rise and fall of streamflow after rainfall with high peak and short duration","A flood event triggered by lightning-induced bushfires that remove ground cover","A flood event large enough to be detected by satellite remote sensing instruments"],"ans":1,"exp":"A flashy response means the hydrograph rises and falls quickly after rainfall — high peak flow, short duration. Catchments with high drainage density, compact shape, and impermeable soils produce flashier responses.","topic":"Hydrology Concepts","diff":1},
+{"q":"What pandas operation groups stream lengths by sub-catchment before computing drainage density?","opts":["The .merge() operation which joins two DataFrames together on a shared key column","The .groupby().sum() operation which aggregates values by a categorical grouping column","The .dissolve() operation which merges geometries and aggregates attributes spatially","The .pivot_table() operation which reshapes data into a cross-tabulated summary format"],"ans":1,"exp":".groupby('cat_id')['length_m'].sum() groups all stream reaches by their sub-catchment ID and sums their lengths. The result is then merged back to the sub-catchments DataFrame using .merge() for drainage density calculation.","topic":"Data Analysis","diff":2},
+{"q":"Approximately what is the total catchment area of the Buller River?","opts":["About 640 km squared, a relatively small headwater catchment in the upper reaches","About 6,400 km squared, one of the larger catchments in the South Island of New Zealand","About 64,000 km squared, covering most of the northern half of the South Island","About 640,000 km squared, which would exceed the total land area of New Zealand"],"ans":1,"exp":"The total Buller River catchment area is approximately 6,428 km², making it one of New Zealand's larger catchments. The mean sub-catchment area is about 1.98 km².","topic":"Study Area","diff":1},
+{"q":"After dissolving 3,241 sub-catchments by parent3, approximately how many basins result?","opts":["Approximately 500 basins, each containing about six or seven sub-catchment units","Approximately 1,291 basins, each containing about two to three sub-catchment units","Approximately 2,000 basins, each containing about one to two sub-catchment units","Approximately 3,241 basins, meaning each sub-catchment becomes its own separate basin"],"ans":1,"exp":"Dissolving the 3,241 sub-catchments by their parent3 attribute produced 1,291 basins. On average, each basin contains about 2.5 sub-catchments. The dissolve merges both geometries and aggregated attributes.","topic":"Dissolve","diff":2}
+];
+const N=10;
+const PASS=8;
+const LAB=4;
+const QTITLE='Lab 4: Hydrological Analysis (Buller River)';
+let studentName='',studentId='',attempts=0,quiz=[],answered=0,correct=0;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function startQuiz(){
+  studentName=document.getElementById('sname').value.trim();
+  studentId=document.getElementById('sid').value.trim();
+  if(!studentName||!studentId){alert('Please enter your name and University ID.');return;}
+  attempts++;
+  answered=0;correct=0;
+  const pool=[...POOL];shuffle(pool);
+  quiz=pool.slice(0,N);
+  quiz.forEach(q=>{const idx=[0,1,2,3];shuffle(idx);q._order=idx;});
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('attempt-bar').textContent='Attempt #'+attempts+' — '+studentName+' ('+studentId+')';
+  document.getElementById('result-panel').style.display='none';
+  renderQuestions();
+  updateProgress();
+}
+
+function renderQuestions(){
+  const c=document.getElementById('questions');
+  c.innerHTML='';
+  quiz.forEach((q,qi)=>{
+    const diffClass=q.diff===1?'b-easy':q.diff===2?'b-mod':'b-hard';
+    const diffLabel=q.diff===1?'Easy':q.diff===2?'Moderate':'Hard';
+    let h='<div class="q-block" id="qb'+qi+'"><div class="q-header"><span class="q-num">Q'+(qi+1)+'</span>';
+    h+='<div class="badges"><span class="badge b-topic">'+q.topic+'</span><span class="badge '+diffClass+'">'+diffLabel+'</span></div></div>';
+    h+='<div class="q-text">'+q.q+'</div>';
+    q._order.forEach(oi=>{
+      h+='<div class="opt" id="o'+qi+'_'+oi+'" onclick="pick('+qi+','+oi+')">'+q.opts[oi]+'</div>';
+    });
+    h+='<div class="explanation" id="exp'+qi+'">'+q.exp+'</div></div>';
+    c.innerHTML+=h;
+  });
+}
+
+function pick(qi,oi){
+  const q=quiz[qi];
+  if(q._done)return;
+  q._done=true;
+  answered++;
+  const isCorrect=oi===q.ans;
+  if(isCorrect)correct++;
+  document.getElementById('o'+qi+'_'+oi).classList.add(isCorrect?'o-correct':'o-wrong');
+  if(!isCorrect)document.getElementById('o'+qi+'_'+q.ans).classList.add('o-correct');
+  q._order.forEach(j=>{document.getElementById('o'+qi+'_'+j).classList.add('locked');});
+  document.getElementById('exp'+qi).style.display='block';
+  document.getElementById('qb'+qi).classList.add(isCorrect?'q-correct':'q-wrong');
+  updateProgress();
+  if(answered===N)setTimeout(showResult,600);
+}
+
+function updateProgress(){
+  document.getElementById('pb').style.width=(answered/N*100)+'%';
+  document.getElementById('p-answered').textContent=answered+' / '+N+' answered';
+  document.getElementById('p-correct').textContent=correct+' correct';
+}
+
+function showResult(){
+  const panel=document.getElementById('result-panel');
+  const passed=correct>=PASS;
+  panel.className='result-panel '+(passed?'r-pass':'r-fail');
+  panel.style.display='block';
+  document.getElementById('r-title').textContent=passed?'PASSED':'Not Yet Passed';
+  document.getElementById('r-score').textContent=correct+' / '+N;
+  if(passed){
+    const now=new Date();
+    const dateStr=now.toLocaleDateString('en-NZ',{day:'numeric',month:'long',year:'numeric'})+
+      ' '+now.toLocaleTimeString('en-NZ',{hour:'2-digit',minute:'2-digit'});
+    if(studentName&&studentId){
+      document.getElementById('r-msg').innerHTML=
+        'Well done, <strong>'+studentName+'</strong>! You have passed the Lab 4 sign-off quiz.<br>Download your QR code below, show it to your TA, then upload it to Learn.';
+      generateQR(now,dateStr);
+    } else {
+      document.getElementById('r-msg').innerHTML=
+        'You passed! To get your sign-off QR code, start a new attempt with your <strong>name</strong> and <strong>University ID</strong> filled in.';
+      document.getElementById('qr-section').style.display='none';
+    }
+  } else {
+    document.getElementById('r-msg').innerHTML=
+      'You scored <strong>'+correct+'/'+N+'</strong>. You need <strong>'+PASS+'/'+N+'</strong> to pass.<br>'+
+      'Review the explanations above, then try again with new questions.';
+    document.getElementById('qr-section').style.display='none';
+  }
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function generateQR(now,dateStr){
+  if(typeof QRCode==='undefined'){
+    document.getElementById('r-msg').innerHTML+=
+      '<br><br><strong style="color:#ffc107;">QR library could not be loaded.</strong><br>'+
+      'Check your internet connection and refresh the page.';
+    return;
+  }
+  const iso=now.toISOString();
+  const qrData='ENCN205|Lab'+LAB+'|'+studentName+'|'+studentId+'|'+correct+'/'+N+'|'+iso;
+  const W=460,H=580,QS=220;
+  const canvas=document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0f3460';ctx.fillRect(0,0,W,56);
+  ctx.fillStyle='#ffffff';ctx.font='bold 19px "Segoe UI",Arial,sans-serif';
+  ctx.textAlign='center';ctx.fillText('ENCN205 Lab Sign-Off',W/2,37);
+
+  ctx.fillStyle='#1a1a2e';ctx.font='bold 15px "Segoe UI",Arial,sans-serif';
+  ctx.fillText(QTITLE,W/2,84);
+  ctx.font='14px "Segoe UI",Arial,sans-serif';ctx.fillStyle='#445';ctx.textAlign='left';
+  const x=32;let y=114;const gap=24;
+  ctx.fillText('Name:  '+studentName,x,y);y+=gap;
+  ctx.fillText('ID:       '+studentId,x,y);y+=gap;
+  ctx.fillStyle='#28a745';ctx.font='bold 14px "Segoe UI",Arial,sans-serif';
+  ctx.fillText('Score:  '+correct+'/'+N+'  -- PASSED',x,y);y+=gap;
+  ctx.fillStyle='#445';ctx.font='14px "Segoe UI",Arial,sans-serif';
+  ctx.fillText('Date:   '+dateStr,x,y);y+=gap;
+  ctx.fillText('Attempt: #'+attempts,x,y);
+
+  try{
+    const qrCanvas=document.createElement('canvas');
+    QRCode.toCanvas(qrCanvas,qrData,{width:QS,margin:2,color:{dark:'#0f3460',light:'#ffffff'}},function(err){
+      if(err){console.error(err);return;}
+      ctx.drawImage(qrCanvas,(W-QS)/2,240);
+      ctx.fillStyle='#0f3460';ctx.fillRect(0,H-44,W,44);
+      ctx.fillStyle='#aabbc8';ctx.font='11px "Segoe UI",Arial,sans-serif';ctx.textAlign='center';
+      ctx.fillText('University of Canterbury | Te Whare Wananga o Waitaha',W/2,H-18);
+
+      const dataUrl=canvas.toDataURL('image/png');
+      const img=document.getElementById('qr-img');
+      img.src=dataUrl;img.style.display='block';
+      const dl=document.getElementById('dl-btn');
+      dl.href=dataUrl;
+      dl.download='ENCN205_Lab'+LAB+'_'+studentId+'.png';
+      dl.style.display='inline-block';
+      document.getElementById('qr-section').style.display='block';
+    });
+  }catch(e){
+    console.error(e);
+    document.getElementById('r-msg').innerHTML+=
+      '<br><br><strong style="color:#ffc107;">QR generation failed.</strong> Refresh and try again.';
+  }
+}
+
+function newAttempt(){
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(startQuiz,300);
+}
+</script>
+</body></html>

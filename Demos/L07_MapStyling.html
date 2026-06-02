@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L07 Demo: Cartography Essentials — Map Styling Lab</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; height: 100vh; display: flex; flex-direction: column; background: #f5f5f5; }
+  .header { background: linear-gradient(135deg, #1a5276, #2980b9); color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 1.2em; font-weight: 600; }
+  .header .subtitle { font-size: 0.85em; opacity: 0.9; }
+  .header .badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 12px; font-size: 0.8em; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  #map { flex: 1; min-width: 0; position: relative; }
+  .panel { width: 380px; background: white; overflow-y: auto; border-left: 2px solid #e0e0e0; display: flex; flex-direction: column; }
+  .panel-header { background: #2c3e50; color: white; padding: 16px; text-align: center; }
+  .panel-header h2 { font-size: 1.1em; margin-bottom: 4px; }
+  .panel-header p { font-size: 0.8em; opacity: 0.8; }
+  .control-section { padding: 16px; border-bottom: 1px solid #eee; }
+  .control-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .layer-toggle { display: flex; align-items: center; padding: 6px 0; cursor: pointer; }
+  .layer-toggle input { margin-right: 10px; transform: scale(1.2); cursor: pointer; }
+  .layer-toggle .swatch { width: 20px; height: 14px; border-radius: 3px; margin-right: 8px; border: 1px solid #ccc; display: inline-block; }
+  .layer-toggle label { font-size: 0.9em; cursor: pointer; flex: 1; }
+  .slider-container { padding: 8px 0; }
+  .slider-container input[type=range] { width: 100%; margin: 8px 0; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 0.85em; color: #555; }
+  .question-section { padding: 16px; flex: 1; }
+  .question-section h3 { font-size: 0.9em; color: #2c3e50; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .question { background: #f8f9fa; border-left: 4px solid #2980b9; padding: 12px; margin-bottom: 12px; border-radius: 0 6px 6px 0; }
+  .question .q-number { font-weight: 700; color: #2980b9; font-size: 0.85em; }
+  .question p { font-size: 0.88em; color: #333; margin-top: 4px; line-height: 1.5; }
+  .info-box { background: #eaf2f8; border: 1px solid #2980b9; border-radius: 6px; padding: 12px; margin: 12px 16px; font-size: 0.85em; line-height: 1.5; }
+  .info-box strong { color: #1a5276; }
+  .footer-note { padding: 12px 16px; background: #f0f0f0; font-size: 0.75em; color: #888; text-align: center; border-top: 1px solid #ddd; }
+
+  .op-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .op-btn { flex: 1; min-width: 70px; padding: 7px 4px; border: 2px solid #2980b9; background: white; color: #2980b9;
+            border-radius: 6px; font-size: 0.78em; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.2s; }
+  .op-btn:hover { background: #eaf2f8; }
+  .op-btn.active { background: #2980b9; color: white; }
+  .op-btn.bad { border-color: #e74c3c; color: #e74c3c; }
+  .op-btn.bad:hover { background: #fde8e8; }
+  .op-btn.bad.active { background: #e74c3c; color: white; }
+
+  .color-desc { font-size: 0.78em; color: #666; margin-top: 6px; padding: 6px 8px; background: #f8f9fa; border-radius: 4px; }
+
+  /* Map overlay elements */
+  #mapTitle { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+              background: rgba(255,255,255,0.92); border: 2px solid #2c3e50; border-radius: 6px;
+              padding: 6px 18px; font-size: 0.95em; font-weight: 700; color: #1a5276;
+              z-index: 1000; pointer-events: none; white-space: nowrap;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.15); display: none; }
+  #northArrow { position: absolute; top: 10px; right: 50px; z-index: 1000; pointer-events: none;
+                background: rgba(255,255,255,0.92); border: 2px solid #555; border-radius: 6px;
+                padding: 4px 8px; font-size: 1.3em; font-weight: 900; color: #1a5276;
+                display: none; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+
+  .class-breaks { font-size: 0.75em; color: #555; margin-top: 6px; padding: 6px; background: #f0f4f8; border-radius: 4px; font-family: monospace; }
+
+  .element-row { display: flex; align-items: center; padding: 5px 0; }
+  .element-row input { margin-right: 10px; transform: scale(1.2); cursor: pointer; }
+  .element-row label { font-size: 0.9em; cursor: pointer; }
+  .element-row .el-status { margin-left: auto; font-size: 0.75em; padding: 2px 8px; border-radius: 10px; }
+  .el-present { background: #d5f5e3; color: #1e8449; }
+  .el-missing { background: #fadbd8; color: #922b21; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>ENCN205 — Lecture 07: Cartography Essentials</h1>
+    <div class="subtitle">Interactive Demo: Map Styling Lab — New Brighton, Christchurch</div>
+  </div>
+  <div class="badge">~10 min activity</div>
+</div>
+
+<div class="main">
+  <div id="map">
+    <div id="mapTitle">Coastal Flood Risk — New Brighton, Christchurch</div>
+    <div id="northArrow">&#8679; N</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Map Styling Lab</h2>
+      <p>Experiment with classification methods, colour schemes, and map elements</p>
+    </div>
+
+    <div class="control-section">
+      <h3>Classification Method</h3>
+      <div class="op-buttons">
+        <button class="op-btn active" id="btnNatural" onclick="setClassification('natural')">Natural Breaks</button>
+        <button class="op-btn" id="btnEqual" onclick="setClassification('equal')">Equal Interval</button>
+        <button class="op-btn" id="btnQuantile" onclick="setClassification('quantile')">Quantile</button>
+        <button class="op-btn" id="btnManual" onclick="setClassification('manual')">Manual</button>
+      </div>
+      <div class="class-breaks" id="classBreaksDisplay">Breaks: 1, 4, 8, 14, 22, 31 m</div>
+    </div>
+
+    <div class="control-section">
+      <h3>Colour Scheme</h3>
+      <div class="op-buttons">
+        <button class="op-btn active" id="btnSeqBlue" onclick="setColorScheme('seqBlue')">Sequential Blue</button>
+        <button class="op-btn" id="btnSeqRed" onclick="setColorScheme('seqRed')">Sequential Red</button>
+        <button class="op-btn" id="btnDiverg" onclick="setColorScheme('diverging')">Diverging</button>
+        <button class="op-btn bad" id="btnRainbow" onclick="setColorScheme('rainbow')">Rainbow (Bad!)</button>
+      </div>
+      <div class="color-desc" id="colorDesc">Sequential blue: ideal for elevation data — darker = higher. Perceptually uniform and colourblind-safe.</div>
+    </div>
+
+    <div class="control-section">
+      <h3>Map Elements</h3>
+      <div class="element-row">
+        <input type="checkbox" id="elTitle" onchange="toggleElement('title', this.checked)">
+        <label for="elTitle">Map Title</label>
+        <span class="el-status el-missing" id="statusTitle">Missing</span>
+      </div>
+      <div class="element-row">
+        <input type="checkbox" id="elLegend" onchange="toggleElement('legend', this.checked)">
+        <label for="elLegend">Legend</label>
+        <span class="el-status el-missing" id="statusLegend">Missing</span>
+      </div>
+      <div class="element-row">
+        <input type="checkbox" id="elScale" onchange="toggleElement('scale', this.checked)">
+        <label for="elScale">Scale Bar</label>
+        <span class="el-status el-missing" id="statusScale">Missing</span>
+      </div>
+      <div class="element-row">
+        <input type="checkbox" id="elNorth" onchange="toggleElement('north', this.checked)">
+        <label for="elNorth">North Arrow</label>
+        <span class="el-status el-missing" id="statusNorth">Missing</span>
+      </div>
+      <div style="font-size:0.78em; color:#888; margin-top:6px;">A professional map also needs: author, date, projection, data source.</div>
+    </div>
+
+    <div class="control-section">
+      <h3>Show / Hide Layers</h3>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkContours" checked>
+        <span class="swatch" style="background:#3498db;"></span>
+        <label for="chkContours">Elevation Contours</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkBuildings">
+        <span class="swatch" style="background:#e67e22;"></span>
+        <label for="chkBuildings">Buildings</label>
+      </div>
+      <div class="layer-toggle">
+        <input type="checkbox" id="chkRoads">
+        <span class="swatch" style="background:#7f8c8d;"></span>
+        <label for="chkRoads">Roads</label>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>Classification</strong> determines how continuous data is grouped into map classes. The same data can look very different depending on the method used — this is a powerful (and potentially misleading) cartographic choice.
+    </div>
+
+    <div class="question-section">
+      <h3>Guided Questions</h3>
+
+      <div class="question">
+        <span class="q-number">Q1</span>
+        <p>Toggle between Natural Breaks, Equal Interval, Quantile, and Manual classification. Which method makes the low-lying coastal area appear <strong>most at risk</strong>? Why does the classification method change the visual story?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q2</span>
+        <p>List the <strong>7 required elements</strong> of a professional map. Check the map elements panel — which elements are present and which are missing? What else is this map missing?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q3</span>
+        <p>Why is a <strong>rainbow colour scheme</strong> problematic for flood depth mapping? What colour scheme would you use instead, and why?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q4</span>
+        <p>You're mapping "number of flooded buildings per suburb." Why is this misleading without normalisation? What should you map instead?</p>
+      </div>
+
+      <div class="question">
+        <span class="q-number">Q5</span>
+        <p>A colleague presents a flood risk map to a council meeting using <strong>red (high risk) to green (safe)</strong>. What specific feedback would you give about the colour choice?</p>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      ENCN205 Applied Data Analysis — GIS Component<br>
+      University of Canterbury | Data: LINZ, Stats NZ
+    </div>
+  </div>
+</div>
+
+<!-- Data files -->
+<script src="data/study_area.js"></script>
+<script src="data/coastline.js"></script>
+<script src="data/roads.js"></script>
+<script src="data/contours.js"></script>
+<script src="data/buildings.js"></script>
+
+<script>
+// ── Map Setup ────────────────────────────────────────────────────────────────
+var map = L.map('map', { preferCanvas: true });
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+}).addTo(map);
+
+map.fitBounds(studyArea.bounds);
+
+// ── Classification Definitions ───────────────────────────────────────────────
+// Elevation range: 1–31m (from contours data)
+var classifications = {
+  natural:  { breaks: [1, 4, 8, 14, 22, 31],  label: 'Natural Breaks (Jenks approx.)', desc: 'Breaks: 1–4, 4–8, 8–14, 14–22, 22–31 m' },
+  equal:    { breaks: [1, 7, 13, 19, 25, 31],  label: 'Equal Interval',                 desc: 'Breaks: 1–7, 7–13, 13–19, 19–25, 25–31 m (6m intervals)' },
+  quantile: { breaks: [1, 3, 6, 10, 17, 31],  label: 'Quantile',                        desc: 'Breaks: 1–3, 3–6, 6–10, 10–17, 17–31 m (equal feature count)' },
+  manual:   { breaks: [0, 2, 5, 10, 20, 31],  label: 'Manual (flood-focused)',           desc: 'Breaks: 0–2, 2–5, 5–10, 10–20, 20–31 m (detail in low-elevation zone)' }
+};
+
+// ── Colour Schemes ───────────────────────────────────────────────────────────
+// 5 classes, [color0..color4] from class 1 (lowest) to class 5 (highest)
+var colorSchemes = {
+  seqBlue: {
+    colors: ['#d6eaf8', '#85c1e9', '#2e86c1', '#1a5276', '#0d2b45'],
+    desc: 'Sequential Blue: perceptually uniform from light to dark. Good for elevation, depth, or any single-variable continuous data. Colourblind-safe.'
+  },
+  seqRed: {
+    colors: ['#fadbd8', '#f1948a', '#e74c3c', '#922b21', '#4a0e08'],
+    desc: 'Sequential Red: similar logic to sequential blue. Works for risk or hazard mapping where darker = more severe. Use sparingly as red implies danger.'
+  },
+  diverging: {
+    colors: ['#2980b9', '#85c1e9', '#ecf0f1', '#f39c12', '#e74c3c'],
+    desc: 'Diverging: two hues from a neutral midpoint. Best when data has a meaningful threshold (e.g., flood boundary at ~5m). Classes above and below read as opposite directions.'
+  },
+  rainbow: {
+    colors: ['#0000ff', '#00ff00', '#ffff00', '#ff8800', '#ff0000'],
+    desc: 'WARNING — Rainbow: visually striking but perceptually non-uniform, not colourblind-safe, and implies no logical ordering. Avoid for quantitative data. Often used incorrectly in engineering and science publications.'
+  }
+};
+
+var currentClassification = 'natural';
+var currentColorScheme = 'seqBlue';
+var legendControl = null;
+var scaleControl = null;
+
+// ── Get colour for an elevation value ────────────────────────────────────────
+function getColor(elev) {
+  var breaks = classifications[currentClassification].breaks;
+  var colors = colorSchemes[currentColorScheme].colors;
+  // Find class: breaks = [min, b1, b2, b3, b4, max] → 5 classes
+  for (var i = 0; i < 5; i++) {
+    if (elev <= breaks[i + 1]) return colors[i];
+  }
+  return colors[4];
+}
+
+// ── Layers ───────────────────────────────────────────────────────────────────
+var contoursLayer = L.geoJSON(contoursData, {
+  style: function(f) {
+    var elev = f.properties.elevation || 0;
+    return { color: getColor(elev), weight: 3, opacity: 0.9 };
+  },
+  onEachFeature: function(f, layer) {
+    layer.bindPopup('<b>Elevation:</b> ' + (f.properties.elevation || '?') + ' m');
+  }
+}).addTo(map);
+
+var roadsLayer = L.geoJSON(roadsData, {
+  style: { color: '#555', weight: 1.2, opacity: 0.6 },
+  onEachFeature: function(f, layer) {
+    layer.bindPopup('<b>Road:</b> ' + (f.properties.name || 'Unnamed'));
+  }
+});
+
+var buildingsLayer = L.geoJSON(buildingsData, {
+  renderer: L.canvas(),
+  style: { color: '#e67e22', weight: 0.5, fillColor: '#e67e22', fillOpacity: 0.45 }
+});
+
+// ── Re-style Contours ────────────────────────────────────────────────────────
+function restyleContours() {
+  contoursLayer.setStyle(function(f) {
+    var elev = f.properties.elevation || 0;
+    return { color: getColor(elev), weight: 3, opacity: 0.9 };
+  });
+  updateLegend();
+}
+
+// ── Classification Buttons ───────────────────────────────────────────────────
+function setClassification(method) {
+  currentClassification = method;
+  ['natural','equal','quantile','manual'].forEach(function(m) {
+    document.getElementById('btn' + m.charAt(0).toUpperCase() + m.slice(1)).classList.toggle('active', m === method);
+  });
+  document.getElementById('classBreaksDisplay').textContent = classifications[method].desc;
+  restyleContours();
+}
+
+// ── Colour Scheme Buttons ────────────────────────────────────────────────────
+var colorDescriptions = {
+  seqBlue: 'Sequential Blue: perceptually uniform, colourblind-safe. Ideal for single continuous variable (elevation, depth). Darker = higher.',
+  seqRed: 'Sequential Red: same logic as blue. Appropriate for hazard intensity mapping. Avoid combining with green — colourblind problem.',
+  diverging: 'Diverging (Blue–Red): two-hue scheme around a neutral midpoint. Best when data has a natural threshold (e.g., flood/no-flood boundary).',
+  rainbow: 'RAINBOW — AVOID: Perceptually non-uniform (yellow-green jump looks larger). Not colourblind-safe. Implies false ordering. Common in poorly designed scientific figures.'
+};
+
+function setColorScheme(scheme) {
+  currentColorScheme = scheme;
+  ['seqBlue','seqRed','diverging','rainbow'].forEach(function(s) {
+    var btn = document.getElementById('btn' + s.charAt(0).toUpperCase() + s.slice(1));
+    btn.classList.toggle('active', s === scheme);
+  });
+  document.getElementById('colorDesc').textContent = colorDescriptions[scheme];
+  restyleContours();
+}
+
+// ── Legend Control ───────────────────────────────────────────────────────────
+function buildLegendHTML() {
+  var breaks = classifications[currentClassification].breaks;
+  var colors = colorSchemes[currentColorScheme].colors;
+  var html = '<div style="background:rgba(255,255,255,0.95);padding:10px 14px;border-radius:6px;font-size:0.82em;border:1px solid #ccc;min-width:140px;">';
+  html += '<strong style="font-size:0.9em;display:block;margin-bottom:6px;color:#1a5276;">Elevation (m)</strong>';
+  for (var i = 0; i < 5; i++) {
+    html += '<div style="display:flex;align-items:center;margin:3px 0;">';
+    html += '<span style="display:inline-block;width:22px;height:10px;background:' + colors[i] + ';border:1px solid #aaa;margin-right:8px;border-radius:2px;"></span>';
+    html += breaks[i] + ' – ' + breaks[i+1] + ' m</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function updateLegend() {
+  if (!legendControl) return;
+  legendControl.getContainer().innerHTML = buildLegendHTML();
+}
+
+// ── Map Element Toggles ──────────────────────────────────────────────────────
+function toggleElement(name, on) {
+  var statusEl = document.getElementById('status' + name.charAt(0).toUpperCase() + name.slice(1));
+
+  if (name === 'title') {
+    document.getElementById('mapTitle').style.display = on ? 'block' : 'none';
+  }
+
+  if (name === 'legend') {
+    if (on && !legendControl) {
+      legendControl = L.control({ position: 'bottomleft' });
+      legendControl.onAdd = function() {
+        var div = L.DomUtil.create('div', 'info legend');
+        div.innerHTML = buildLegendHTML();
+        return div;
+      };
+      legendControl.addTo(map);
+    } else if (!on && legendControl) {
+      map.removeControl(legendControl);
+      legendControl = null;
+    }
+  }
+
+  if (name === 'scale') {
+    if (on && !scaleControl) {
+      scaleControl = L.control.scale({ position: 'bottomright', imperial: false }).addTo(map);
+    } else if (!on && scaleControl) {
+      map.removeControl(scaleControl);
+      scaleControl = null;
+    }
+  }
+
+  if (name === 'north') {
+    document.getElementById('northArrow').style.display = on ? 'block' : 'none';
+  }
+
+  if (statusEl) {
+    statusEl.textContent = on ? 'Present' : 'Missing';
+    statusEl.className = 'el-status ' + (on ? 'el-present' : 'el-missing');
+  }
+}
+
+// ── Layer Toggles ────────────────────────────────────────────────────────────
+document.getElementById('chkContours').addEventListener('change', function() {
+  this.checked ? map.addLayer(contoursLayer) : map.removeLayer(contoursLayer);
+});
+document.getElementById('chkBuildings').addEventListener('change', function() {
+  this.checked ? map.addLayer(buildingsLayer) : map.removeLayer(buildingsLayer);
+});
+document.getElementById('chkRoads').addEventListener('change', function() {
+  this.checked ? map.addLayer(roadsLayer) : map.removeLayer(roadsLayer);
+});
+
+// Initialise display
+document.getElementById('classBreaksDisplay').textContent = classifications['natural'].desc;
+</script>
+</body>
+</html>

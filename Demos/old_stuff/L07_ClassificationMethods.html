@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L07 — Cartography Essentials: Classification Methods</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1117; color:#e0e6f0;
+         margin:0; padding:20px; }
+  h1   { color:#00b4d8; font-size:1.4em; margin-bottom:4px; }
+  .sub { color:#8899aa; font-size:0.9em; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; align-items:center; }
+  button { background:#0f3460; color:#00b4d8; border:1px solid #00b4d8; border-radius:6px;
+            padding:8px 18px; cursor:pointer; font-size:0.95em; transition:all 0.2s; }
+  button:hover, button.active { background:#00b4d8; color:#0f0f1a; font-weight:bold; }
+  label  { color:#aabbcc; font-size:0.92em; }
+  input[type=range] { accent-color:#00b4d8; width:220px; }
+  .val   { color:#00b4d8; font-weight:bold; min-width:60px; display:inline-block; }
+  #plot  { border-radius:8px; overflow:hidden; }
+  .note  { color:#667788; font-size:0.82em; margin-top:10px; font-style:italic; }
+  .lec-badge { background:#00b4d8; color:#0f0f1a; padding:2px 10px; border-radius:12px;
+                font-size:0.8em; font-weight:bold; margin-right:8px; }
+</style>
+</head>
+<body>
+<span class="lec-badge">LECTURE 7</span>
+<h1>L07 — Cartography Essentials: Classification Methods</h1>
+<div class="sub">Click each classification method to see how the same NZ Deprivation Index data looks with different class breaks. The histogram below shows how features are distributed across classes.</div>
+<div class="controls" id="controls"></div>
+<div id="plot"></div>
+<div class="note">ENCN205 | Same data, four completely different maps. Classification is an analytical choice that determines what spatial pattern your audience sees. There is no neutral default.</div>
+<script>
+
+const D = {"x": [1572469.81414545, 1572809.2636532763, 1572180.8234320653, 1572483.051430272, 1574296.9532782084, 1573533.9941849876, 1572093.1724713212, 1572685.3712051066, 1573808.2511509506, 1574335.157450266, 1572995.5577080357, 1573792.6060854995, 1574038.6627617257, 1572076.0975911731, 1574066.6917936124, 1573195.0642355299, 1572701.8208259863, 1573485.3606717153, 1572157.942809776, 1572417.7440285124, 1573334.7141428795, 1573457.8984190798, 1572563.2326195773, 1573865.3546474318, 1573913.6129339875, 1572884.3732162851, 1573487.1484791317, 1574447.8470711566, 1572725.1697489412, 1573562.8493731378, 1572797.2357096293, 1574308.8307954643, 1573162.1284545595, 1574150.9655524206, 1572455.3406955628, 1572709.7873811638, 1572704.760791908, 1573441.1387832465, 1573227.4976227353, 1573887.5396249446, 1572170.4582442446, 1574318.565386326, 1572717.450562739, 1573371.9303673038, 1573318.8522127601, 1573230.7690589284, 1574380.110167082, 1573524.1577252583, 1573041.6650080797, 1573094.0934595277], "y": [5179589.709553641, 5181451.456405653, 5180883.604182581, 5179728.299115975, 5179729.084592174, 5180811.041230757, 5180261.006545356, 5179100.587738664, 5180275.515902523, 5179939.783250279, 5180878.49459389, 5180800.447772114, 5179191.16379668, 5181150.917627881, 5179150.600875406, 5180647.742818303, 5179170.076463911, 5180748.793352418, 5179934.816930481, 5179511.184908344, 5180973.615226286, 5181454.127962647, 5180525.11265099, 5180203.816568123, 5180257.120602474, 5179140.607946178, 5179139.097680458, 5179609.2037927015, 5179283.905576984, 5179996.114839548, 5179521.051374749, 5180433.502781068, 5180364.821990155, 5179117.742203219, 5180865.59739353, 5179006.74162532, 5181126.469570815, 5180516.515580078, 5181257.520705357, 5179477.083423669, 5179487.6206972925, 5179241.378809965, 5179851.3647718355, 5180447.856039347, 5179178.958191669, 5179565.905151849, 5180157.083545462, 5180736.158098462, 5180250.634369116, 5180251.682697747], "size": [328.829107888761, 187.28840238748117, 438.07898486336813, 387.6651558258353, 255.30659265346958, 525.1849666692858, 250.0601370640365, 559.7808173755176, 574.310227570628, 369.0553235493263, 456.7853417363961, 512.8586579117696, 295.71529612556185, 267.1165984259491, 159.47338001176547, 247.63205299772403, 470.52219365327244, 588.7178836462535, 459.6162841315837, 168.55241357688342, 509.8825328795727, 263.3739693824085, 243.8479242342346, 243.61545025331276, 409.3385842007111, 195.08781709711502, 161.98500963468797, 297.10504141225516, 461.4849760329653, 229.20674337797863, 577.5129266404531, 430.0566632936898, 175.92179837714176, 295.78585309816526, 455.0265772812504, 208.20806694791824, 453.9117937148988, 428.2447578623399, 591.99907037149, 468.0885523623178, 222.7791269637898, 374.87394464054023, 462.964233210247, 253.69706422996154, 596.4880386570676, 266.0955672595137, 208.94648540062232, 406.3268977303063, 426.9386935141728, 390.879079990937], "dep": [1.0515226624392067, 2.877859281275092, 1.0, 3.3151846083620033, 3.311943213504739, 2.542696340495898, 2.9972521646132795, 3.409938215794558, 4.077086694854565, 2.566679862893027, 4.987734455181744, 1.573188955224489, 4.99971423470757, 1.0, 2.426552742511835, 4.642558283424264, 3.3098022154282987, 3.842822279932207, 4.066058213156952, 3.8666637682763847, 1.3414767196838548, 1.8078544362337963, 2.7966409317395216, 3.345575812365648, 3.3564700489773696, 2.77490763331832, 2.558286550610333, 4.740935289410899, 3.2630267606693315, 3.534146957599346, 7.2893945518580345, 6.993096585466863, 7.900062212925533, 8.517512676841177, 8.71095596671238, 7.953190328961017, 6.14441395829328, 8.295225832912763, 5.928805838634044, 6.340213223331086, 6.857361224005295, 6.696808462854125, 8.398589171280474, 7.945477363999849, 8.128427632821854, 6.8110983506266605, 7.649898814220401, 8.764266452813942, 6.285581032132976, 6.978188559297825], "methods": ["Natural Breaks (Jenks)", "Equal Interval", "Quantile", "Manual (2/4/6/8/10)"], "classes": {"Natural Breaks (Jenks)": [0, 1, 0, 1, 1, 0, 1, 2, 2, 0, 2, 0, 2, 0, 0, 2, 1, 2, 2, 2, 0, 0, 1, 1, 1, 1, 0, 2, 1, 2, 3, 3, 4, 4, 4, 4, 3, 4, 3, 3, 3, 3, 4, 4, 4, 3, 4, 4, 3, 3], "Equal Interval": [0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 2, 0, 2, 0, 0, 2, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 4, 3, 4, 4, 4, 4, 3, 4, 3, 3, 3, 3, 4, 4, 4, 3, 4, 4, 3, 3], "Quantile": [0, 1, 0, 1, 1, 0, 1, 2, 2, 1, 2, 0, 3, 0, 0, 2, 1, 2, 2, 2, 0, 0, 1, 1, 2, 1, 0, 2, 1, 2, 4, 3, 4, 4, 4, 4, 3, 4, 3, 3, 3, 3, 4, 4, 4, 3, 4, 4, 3, 3], "Manual (2/4/6/8/10)": [0, 1, 0, 1, 1, 1, 1, 1, 2, 1, 2, 0, 2, 0, 1, 2, 1, 1, 2, 1, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 3, 3, 3, 4, 4, 3, 3, 4, 2, 3, 3, 3, 4, 3, 4, 3, 3, 4, 3, 3]}, "breaks": {"Natural Breaks (Jenks)": [2.77490763331832, 3.409938215794558, 5.928805838634044, 7.649898814220401, 8.774266452813942], "Equal Interval": [2.5548532905627885, 4.109706581125577, 5.664559871688365, 7.219413162251153, 8.774266452813942], "Quantile": [2.566679862893027, 3.3564700489773696, 4.99971423470757, 7.2893945518580345, 8.774266452813942], "Manual (2/4/6/8/10)": [2, 4, 6, 8, 10.01]}};
+let method = D.methods[0];
+const colScale = ['#ffffcc','#fed976','#fd8d3c','#e31a1c','#800026'];
+
+function render() {
+  const cls = D.classes[method];
+  const brks = D.breaks[method];
+  const breakLabels = ['< '+brks[0].toFixed(1),
+    brks[0].toFixed(1)+'-'+brks[1].toFixed(1),
+    brks[1].toFixed(1)+'-'+brks[2].toFixed(1),
+    brks[2].toFixed(1)+'-'+brks[3].toFixed(1),
+    '> '+brks[3].toFixed(1)];
+
+  // Map trace
+  const mapTrace = {
+    x:D.x, y:D.y, mode:'markers', type:'scatter',
+    marker:{color:cls.map(c=>colScale[c]), size:D.size.map(s=>s/40),
+             symbol:'square', line:{color:'#334455',width:0.5}},
+    text:D.dep.map((d,i)=>'Dep: '+d.toFixed(1)+'<br>Class: '+breakLabels[cls[i]]),
+    hovertemplate:'%{text}<extra></extra>',
+    showlegend:false
+  };
+
+  // Histogram trace
+  const histData = [0,1,2,3,4].map(c=>D.dep.filter((_,i)=>cls[i]===c).length);
+  const histTrace = {
+    x:breakLabels, y:histData, type:'bar', name:'Count',
+    marker:{color:colScale},
+    hovertemplate:'%{x}: %{y} meshblocks<extra></extra>'
+  };
+
+  const mapLayout = {
+    paper_bgcolor:'#161b22', plot_bgcolor:'#1e2530',
+    font:{color:'#c9d1d9'},
+    xaxis:{title:'Easting (m)',color:'#8b949e',gridcolor:'#21262d'},
+    yaxis:{title:'Northing (m)',color:'#8b949e',gridcolor:'#21262d',scaleanchor:'x',scaleratio:1},
+    margin:{l:80,r:40,t:30,b:60}, height:380,
+    title:{text:'Classification: <b>'+method+'</b>',font:{color:'#00b4d8',size:13},x:0.5}
+  };
+  const histLayout = {
+    paper_bgcolor:'#161b22', plot_bgcolor:'#1e2530',
+    font:{color:'#c9d1d9'},
+    xaxis:{title:'Deprivation Class',color:'#8b949e',gridcolor:'#21262d'},
+    yaxis:{title:'Meshblock Count',color:'#8b949e',gridcolor:'#21262d'},
+    margin:{l:60,r:20,t:10,b:80}, height:200,
+    showlegend:false
+  };
+  Plotly.react('plot-map', [mapTrace], mapLayout, {responsive:true,displayModeBar:false});
+  Plotly.react('plot-hist', [histTrace], histLayout, {responsive:true,displayModeBar:false});
+}
+
+// Add second plot div
+document.getElementById('plot').id='plot-map';
+const histDiv=document.createElement('div'); histDiv.id='plot-hist';
+document.getElementById('plot-map').after(histDiv);
+
+const ctrl=document.getElementById('controls');
+D.methods.forEach(m=>{
+  const btn=document.createElement('button');
+  btn.textContent=m; btn.className=m===method?'active':'';
+  btn.onclick=()=>{
+    method=m;
+    document.querySelectorAll('button').forEach(b=>b.className='');
+    btn.className='active'; render();
+  };
+  ctrl.appendChild(btn);
+});
+render();
+
+</script>
+</body>
+</html>

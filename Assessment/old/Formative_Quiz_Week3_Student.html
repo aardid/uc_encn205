@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><title>ENCN205 Formative Quiz — Week 3</title>
+<style>
+body{font-family:'Segoe UI',Arial,sans-serif;max-width:860px;margin:40px auto;
+     padding:0 24px;color:#1a1a2e;background:#f8f9fa;}
+h1{color:#0f3460;border-bottom:3px solid #00b4d8;padding-bottom:10px;}
+.meta{color:#667;font-size:0.9em;margin-bottom:24px;}
+.q-block{background:white;border-radius:8px;padding:20px 24px;margin-bottom:20px;
+          box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.q-num{background:#0f3460;color:white;padding:2px 10px;border-radius:12px;font-size:0.85em;font-weight:bold;}
+.badge{padding:2px 10px;border-radius:10px;font-size:0.8em;font-weight:bold;}
+.easy{background:#d4edda;color:#155724;}
+.moderate{background:#fff3cd;color:#856404;}
+.hard{background:#f8d7da;color:#721c24;}
+.lec-tag{color:#0f3460;font-size:0.82em;font-weight:bold;}
+.q-text{font-size:1.05em;margin-bottom:14px;line-height:1.5;}
+.opt{padding:8px 12px;margin:5px 0;border-radius:6px;cursor:pointer;
+     border:1px solid #dee2e6;transition:background 0.15s;}
+.opt:hover{background:#e8f7fd;}
+.correct{background:#d4edda;border-color:#28a745;}
+.wrong{background:#f8d7da;border-color:#dc3545;}
+.explanation{background:#e8f4fd;border-left:4px solid #00b4d8;padding:10px 14px;
+             margin-top:12px;border-radius:0 6px 6px 0;font-size:0.92em;display:none;}
+.answered .explanation{display:block;}
+.key-answer{color:#28a745;font-weight:bold;}
+.footer{text-align:center;color:#999;font-size:0.8em;margin-top:40px;padding-top:20px;
+        border-top:1px solid #ddd;}
+.progress{background:#e0e0e0;border-radius:10px;height:8px;margin-bottom:24px;}
+.progress-bar{background:#00b4d8;height:8px;border-radius:10px;transition:width 0.3s;width:0%;}
+.score-box{background:#0f3460;color:white;padding:14px 20px;border-radius:8px;
+           text-align:center;font-size:1.1em;margin-bottom:20px;display:none;}
+</style></head><body>
+<h1>ENCN205 — Formative Quiz: Week 3</h1>
+<div class="meta">Covers: Lectures 1–4 &nbsp;|&nbsp; 10 questions &nbsp;|&nbsp; Ungraded — for self-assessment only &nbsp;|&nbsp; ~10 minutes</div>
+<div class="progress"><div class="progress-bar" id="pb"></div></div>
+<div class="score-box">Quiz complete! Review the explanations above to check your understanding.</div>
+<div class="q-block" id="q1">
+<div class="q-header">
+<span class="q-num">Q1</span>
+<span><span class="badge easy">Easy</span>&nbsp;&nbsp;<span class="lec-tag">L1: Why Location Matters</span></span>
+</div>
+<div class="q-text">Which of the following best describes Tobler's First Law of Geography?</div>
+<div class="opt" data-val="A" onclick="choose(1,'A','B')"><b>A.</b> All geographic features are independent of one another</div>
+<div class="opt" data-val="B" onclick="choose(1,'B','B')"><b>B.</b> Near things are more related to each other than distant things</div>
+<div class="opt" data-val="C" onclick="choose(1,'C','B')"><b>C.</b> Geographic relationships are always linear</div>
+<div class="opt" data-val="D" onclick="choose(1,'D','B')"><b>D.</b> Spatial data always follows a normal distribution</div>
+<div class="explanation"><strong>Explanation:</strong> Tobler's First Law states: 'everything is related to everything else, but near things are more related than distant things.' It is the foundational principle behind spatial autocorrelation, interpolation, and spatial analysis.</div>
+</div>
+<div class="q-block" id="q2">
+<div class="q-header">
+<span class="q-num">Q2</span>
+<span><span class="badge moderate">Moderate</span>&nbsp;&nbsp;<span class="lec-tag">L1: Why Location Matters</span></span>
+</div>
+<div class="q-text">A civil engineer wants to determine which buildings in Christchurch are within 500 m of a mapped liquefaction hazard zone. Which GIS capability is being used?</div>
+<div class="opt" data-val="A" onclick="choose(2,'A','B')"><b>A.</b> Attribute query (WHERE clause on a table)</div>
+<div class="opt" data-val="B" onclick="choose(2,'B','B')"><b>B.</b> Proximity analysis using spatial relationships</div>
+<div class="opt" data-val="C" onclick="choose(2,'C','B')"><b>C.</b> Remote sensing classification</div>
+<div class="opt" data-val="D" onclick="choose(2,'D','B')"><b>D.</b> Tabular join between two databases</div>
+<div class="explanation"><strong>Explanation:</strong> Determining which features are within a specified distance of another feature is a proximity analysis — a fundamentally spatial operation that cannot be performed on a non-spatial table.</div>
+</div>
+<div class="q-block" id="q3">
+<div class="q-header">
+<span class="q-num">Q3</span>
+<span><span class="badge moderate">Moderate</span>&nbsp;&nbsp;<span class="lec-tag">L2: Data Quality</span></span>
+</div>
+<div class="q-text">You overlay a flood depth raster (positional accuracy: 90%) with a building footprint layer (positional accuracy: 85%). What is the approximate reliability of the resulting analysis?</div>
+<div class="opt" data-val="A" onclick="choose(3,'A','C')"><b>A.</b> 90% — the more accurate layer dominates</div>
+<div class="opt" data-val="B" onclick="choose(3,'B','C')"><b>B.</b> 87.5% — the average of the two accuracies</div>
+<div class="opt" data-val="C" onclick="choose(3,'C','C')"><b>C.</b> 76.5% — approximately 0.90 x 0.85</div>
+<div class="opt" data-val="D" onclick="choose(3,'D','C')"><b>D.</b> 100% — overlaying two layers does not affect accuracy</div>
+<div class="explanation"><strong>Explanation:</strong> Error propagates multiplicatively through overlay operations: 0.90 x 0.85 = 0.765, meaning the combined output is approximately 76.5% reliable. This is the fundamental principle of error propagation in multi-layer GIS analysis.</div>
+</div>
+<div class="q-block" id="q4">
+<div class="q-header">
+<span class="q-num">Q4</span>
+<span><span class="badge moderate">Moderate</span>&nbsp;&nbsp;<span class="lec-tag">L2: Data Quality</span></span>
+</div>
+<div class="q-text">A GIS analyst maps the total number of earthquake-damaged buildings per suburb in Christchurch. A suburb with 5,000 buildings appears darkest on the map, even though its per-building damage rate is below average. What problem does this illustrate?</div>
+<div class="opt" data-val="A" onclick="choose(4,'A','C')"><b>A.</b> Positional accuracy error from GPS drift</div>
+<div class="opt" data-val="B" onclick="choose(4,'B','C')"><b>B.</b> Temporal currency — the data is out of date</div>
+<div class="opt" data-val="C" onclick="choose(4,'C','C')"><b>C.</b> Using raw counts on a choropleth map instead of normalised rates</div>
+<div class="opt" data-val="D" onclick="choose(4,'D','C')"><b>D.</b> A CRS mismatch between the damage data and suburb boundaries</div>
+<div class="explanation"><strong>Explanation:</strong> This is the choropleth normalisation problem: large zones naturally contain more features and events. Mapping raw counts shows zone size, not the phenomenon of interest. The correct approach is to map damage rate per 100 buildings or per resident.</div>
+</div>
+<div class="q-block" id="q5">
+<div class="q-header">
+<span class="q-num">Q5</span>
+<span><span class="badge hard">Hard</span>&nbsp;&nbsp;<span class="lec-tag">L2: MAUP and Ecological Fallacy</span></span>
+</div>
+<div class="q-text">A study finds that census area units with higher average deprivation scores have more flood-damaged buildings per unit. A policy analyst concludes: 'Deprived individuals are more likely to live in flood-damaged houses.' What logical error has been made?</div>
+<div class="opt" data-val="A" onclick="choose(5,'A','B')"><b>A.</b> The MAUP scale effect — the result will change at a different spatial scale</div>
+<div class="opt" data-val="B" onclick="choose(5,'B','B')"><b>B.</b> The ecological fallacy — inferring individual-level behaviour from aggregate-zone data</div>
+<div class="opt" data-val="C" onclick="choose(5,'C','B')"><b>C.</b> A lineage error — the census data may have been processed incorrectly</div>
+<div class="opt" data-val="D" onclick="choose(5,'D','B')"><b>D.</b> A temporal currency error — the census and damage data may be from different years</div>
+<div class="explanation"><strong>Explanation:</strong> This is a classic ecological fallacy: inferring individual characteristics from zone-level statistics. High average deprivation in a zone does not mean every damaged building is occupied by a deprived person. Individual-level claims require individual-level data.</div>
+</div>
+<div class="q-block" id="q6">
+<div class="q-header">
+<span class="q-num">Q6</span>
+<span><span class="badge easy">Easy</span>&nbsp;&nbsp;<span class="lec-tag">L3: Spatial Data Models</span></span>
+</div>
+<div class="q-text">A stormwater network is to be stored in GIS. Manholes are stored as points and pipes are stored as lines. What fundamental property must the line features have to support flow direction analysis?</div>
+<div class="opt" data-val="A" onclick="choose(6,'A','C')"><b>A.</b> Each line must have an associated area attribute</div>
+<div class="opt" data-val="B" onclick="choose(6,'B','C')"><b>B.</b> Lines must be stored as closed polygons</div>
+<div class="opt" data-val="C" onclick="choose(6,'C','C')"><b>C.</b> Lines must have a defined start node and end node (topological direction)</div>
+<div class="opt" data-val="D" onclick="choose(6,'D','C')"><b>D.</b> Lines must be rasterised at 1 m resolution before analysis</div>
+<div class="explanation"><strong>Explanation:</strong> Flow direction analysis requires topological direction — each line feature must have a defined start and end node. Without this, the GIS has no way to determine which direction water flows through the network.</div>
+</div>
+<div class="q-block" id="q7">
+<div class="q-header">
+<span class="q-num">Q7</span>
+<span><span class="badge moderate">Moderate</span>&nbsp;&nbsp;<span class="lec-tag">L3: Spatial Data Models</span></span>
+</div>
+<div class="q-text">Which of the following is the main advantage of a raster data model over a vector model for representing a continuous surface such as soil moisture?</div>
+<div class="opt" data-val="A" onclick="choose(7,'A','B')"><b>A.</b> Raster files are always smaller than equivalent vector files</div>
+<div class="opt" data-val="B" onclick="choose(7,'B','B')"><b>B.</b> Raster cells can represent variation across a continuous field without requiring explicit boundary definitions</div>
+<div class="opt" data-val="C" onclick="choose(7,'C','B')"><b>C.</b> Raster data always has higher positional accuracy than vector data</div>
+<div class="opt" data-val="D" onclick="choose(7,'D','B')"><b>D.</b> Raster data supports topological relationships between features</div>
+<div class="explanation"><strong>Explanation:</strong> Continuous phenomena such as soil moisture, elevation, or temperature do not have discrete boundaries — they vary gradually across space. The raster model represents this as a regular grid of cell values, which is more natural than trying to draw polygon boundaries around continuous gradients.</div>
+</div>
+<div class="q-block" id="q8">
+<div class="q-header">
+<span class="q-num">Q8</span>
+<span><span class="badge easy">Easy</span>&nbsp;&nbsp;<span class="lec-tag">L4: CRS and Projections</span></span>
+</div>
+<div class="q-text">A Python function returns an error when calculating the distance between two buildings in Christchurch. The GeoDataFrame is in WGS84 (EPSG:4326). What is the most likely cause of the error?</div>
+<div class="opt" data-val="A" onclick="choose(8,'A','B')"><b>A.</b> The building footprints are stored as polygons, not points</div>
+<div class="opt" data-val="B" onclick="choose(8,'B','B')"><b>B.</b> WGS84 uses angular units (degrees), not metric units, so distance calculations are incorrect</div>
+<div class="opt" data-val="C" onclick="choose(8,'C','B')"><b>C.</b> Christchurch buildings are outside the valid extent of WGS84</div>
+<div class="opt" data-val="D" onclick="choose(8,'D','B')"><b>D.</b> The GeoDataFrame has too many features for distance calculation</div>
+<div class="explanation"><strong>Explanation:</strong> WGS84 (EPSG:4326) uses angular units (decimal degrees). Distance measured in degrees is not a metric and does not give meaningful results in metres or kilometres. The data must be reprojected to NZTM2000 (EPSG:2193) before calculating metric distances in New Zealand.</div>
+</div>
+<div class="q-block" id="q9">
+<div class="q-header">
+<span class="q-num">Q9</span>
+<span><span class="badge hard">Hard</span>&nbsp;&nbsp;<span class="lec-tag">L4: CRS and Projections</span></span>
+</div>
+<div class="q-text">An engineer uses gdf.set_crs('EPSG:2193') to 'fix' a layer that was loaded without CRS metadata. A colleague says this is wrong. Who is correct and why?</div>
+<div class="opt" data-val="A" onclick="choose(9,'A','B')"><b>A.</b> The engineer is correct — set_crs() assigns the correct CRS and reprojects the coordinates</div>
+<div class="opt" data-val="B" onclick="choose(9,'B','B')"><b>B.</b> The colleague is correct — set_crs() assigns CRS metadata only; it does NOT move the coordinates. If the coordinates are not already in EPSG:2193, the data will be wrongly placed.</div>
+<div class="opt" data-val="C" onclick="choose(9,'C','B')"><b>C.</b> Both are wrong — CRS can only be assigned during data creation, not after loading</div>
+<div class="opt" data-val="D" onclick="choose(9,'D','B')"><b>D.</b> It depends on the Python version — set_crs() behaves differently in geopandas < 0.9</div>
+<div class="explanation"><strong>Explanation:</strong> set_crs() is a metadata-only operation: it tells geopandas what CRS the coordinates are in but does NOT transform the coordinates. If the data is actually in WGS84 but you set_crs('EPSG:2193'), geopandas will misplace every feature by hundreds of metres. Use to_crs() to transform coordinates.</div>
+</div>
+<div class="q-block" id="q10">
+<div class="q-header">
+<span class="q-num">Q10</span>
+<span><span class="badge moderate">Moderate</span>&nbsp;&nbsp;<span class="lec-tag">L4: CRS and Projections</span></span>
+</div>
+<div class="q-text">The Christchurch Drainage Datum (CDD) is used for stormwater network design in Christchurch. Following the 2010-2011 earthquake sequence, some benchmarks subsided by up to 0.8 m. What is the engineering implication for GIS data using CDD?</div>
+<div class="opt" data-val="A" onclick="choose(10,'A','B')"><b>A.</b> All CDD-referenced data must be reprojected to NZTM2000 before use</div>
+<div class="opt" data-val="B" onclick="choose(10,'B','B')"><b>B.</b> Gravity-fed stormwater pipes designed using pre-earthquake CDD levels may now be incorrectly graded, as the datum relationship has changed</div>
+<div class="opt" data-val="C" onclick="choose(10,'C','B')"><b>C.</b> CDD data is no longer valid and must be discarded</div>
+<div class="opt" data-val="D" onclick="choose(10,'D','B')"><b>D.</b> The earthquake had no effect on CDD because it is a horizontal datum</div>
+<div class="explanation"><strong>Explanation:</strong> CDD is a vertical datum. When the land subsided, the absolute height of benchmarks changed relative to sea level and each other. Stormwater pipes graded using pre-earthquake CDD levels may now slope the wrong way or have insufficient gradient, potentially causing flooding. This is a real engineering problem from the Christchurch rebuild.</div>
+</div>
+<div class="footer">ENCN205 Applied Data Analysis for Civil and Natural Systems | University of Canterbury | Formative Quiz — not for submission</div>
+<script>
+let answered = 0;
+const total = 10;
+function choose(qnum, chosen, correct) {
+  const block = document.getElementById('q'+qnum);
+  if (block.classList.contains('answered')) return;
+  block.classList.add('answered');
+  const opts = block.querySelectorAll('.opt');
+  opts.forEach(o => {
+    if (o.dataset.val === correct) o.classList.add('correct');
+    else if (o.dataset.val === chosen) o.classList.add('wrong');
+  });
+  answered++;
+  const pct = Math.round(answered/total*100);
+  document.querySelector('.progress-bar').style.width = pct+'%';
+  if (answered === total) {
+    document.querySelector('.score-box').style.display='block';
+  }
+}
+</script>
+</body></html>

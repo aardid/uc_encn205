@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L06 — Vector Analysis: Buffer and Proximity</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1117; color:#e0e6f0;
+         margin:0; padding:20px; }
+  h1   { color:#00b4d8; font-size:1.4em; margin-bottom:4px; }
+  .sub { color:#8899aa; font-size:0.9em; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; align-items:center; }
+  button { background:#0f3460; color:#00b4d8; border:1px solid #00b4d8; border-radius:6px;
+            padding:8px 18px; cursor:pointer; font-size:0.95em; transition:all 0.2s; }
+  button:hover, button.active { background:#00b4d8; color:#0f0f1a; font-weight:bold; }
+  label  { color:#aabbcc; font-size:0.92em; }
+  input[type=range] { accent-color:#00b4d8; width:220px; }
+  .val   { color:#00b4d8; font-weight:bold; min-width:60px; display:inline-block; }
+  #plot  { border-radius:8px; overflow:hidden; }
+  .note  { color:#667788; font-size:0.82em; margin-top:10px; font-style:italic; }
+  .lec-badge { background:#00b4d8; color:#0f0f1a; padding:2px 10px; border-radius:12px;
+                font-size:0.8em; font-weight:bold; margin-right:8px; }
+</style>
+</head>
+<body>
+<span class="lec-badge">LECTURE 6</span>
+<h1>L06 — Vector Analysis: Buffer and Proximity</h1>
+<div class="sub">Adjust the buffer radius around the stormwater pipe. Watch how the count of at-risk buildings changes. What radius is appropriate for a 'service corridor' analysis?</div>
+<div class="controls" id="controls"></div>
+<div id="plot"></div>
+<div class="note">ENCN205 | The buffer distance is an analytical choice — not a default. It should be based on engineering criteria (e.g., 50 m service corridor, 100 m blast radius, 500 m noise contour).</div>
+<script>
+
+const D = {"pipe": [[1572500, 5180000], [1572800, 5179800], [1573100, 5179600], [1573400, 5179900], [1573700, 5180100]], "bx": [1572546.722280363, 1572989.9459263117, 1572904.0697665925, 1572572.6593199512, 1573914.8705143633, 1572407.0878397562, 1572043.2551359462, 1574097.1544693082, 1573496.9917704083, 1573070.4938784111, 1574123.0590037052, 1572865.4772260676, 1572175.0266568311, 1572773.0963337102, 1572359.9973577312, 1574162.9670062745, 1573937.3820052736, 1573086.9396298456, 1572882.1103304606, 1572992.8412186194, 1573585.9290667085, 1572545.0902257608, 1573370.1158952892, 1572313.387394904, 1572442.5878214382, 1572178.6790047872, 1574097.63904858, 1572122.6241932127, 1573318.980263602, 1573590.5947870857, 1574134.6373826026, 1573807.4528063068, 1573160.6123483665, 1572729.248804996, 1572778.7608302997, 1572173.8666627673, 1573223.0116369359, 1572364.7478183573, 1572649.52322829, 1573849.338667349, 1572797.63642071, 1572749.7907505499, 1573562.8838372764, 1572069.7570533631, 1573039.2533052976, 1573609.4685697323, 1573701.07470338, 1572530.7385427752, 1572673.633500123, 1572300.6292043645, 1573310.618583399, 1572357.6515062551, 1573765.1198715547, 1573100.2786348076, 1572130.887515584, 1572862.104707147, 1573363.5061044125, 1572414.0220552422, 1572941.3546452664, 1572195.7596034766, 1573611.7869571378, 1572865.2585818607, 1572757.1000665545, 1572873.146418494, 1572038.218457022, 1573030.4029924958, 1573965.1511378312, 1572355.4417062066, 1573857.810818489, 1572605.150253107, 1573691.2115677958, 1573834.805767491, 1573982.851898937, 1574138.0148236854, 1572943.8795646464, 1573509.385473611, 1572717.8104521048, 1573754.4762278686, 1572955.962420746, 1573122.4276666895], "by": [5180421.3258196935, 5179478.27064472, 5179923.912861153, 5180637.106186374, 5180302.852993306, 5179657.552006011, 5179873.381583485, 5180108.673195613, 5180748.210536948, 5180097.13678625, 5180756.582738105, 5179473.585148034, 5179577.448585358, 5180106.070383297, 5180245.303907045, 5180742.194022554, 5180616.761037321, 5179789.161354664, 5179746.92614595, 5180561.074458013, 5179821.91013966, 5180266.252324709, 5179909.696779575, 5180174.3042984, 5180455.074118048, 5180748.76159618, 5179797.228854206, 5180276.3588784095, 5180492.28804148, 5180315.936234161, 5180489.808130013, 5179627.2376189465, 5179709.601939844, 5179455.943435639, 5180505.719223254, 5180596.438790982, 5180521.477459287, 5180408.34154736, 5180027.389796585, 5180084.314201227, 5180093.013507935, 5180789.94965868, 5180778.457990428, 5180016.290082828, 5180409.074218495, 5180698.552369994, 5180323.136141889, 5179891.63879559, 5179395.273287871, 5180208.458834818, 5180427.806497681, 5179621.431985117, 5179397.177975369, 5180356.286056197, 5179631.03368672, 5179623.238574354, 5179522.085582224, 5180572.747691596, 5180100.475663813, 5179630.131674605, 5179964.301721232, 5179875.428336596, 5180172.81459242, 5180350.063134063, 5179939.264592772, 5179818.808775208, 5179286.1354179075, 5179261.312125337, 5179497.049887353, 5179247.087814153, 5180357.55883296, 5179630.231305, 5180598.800536266, 5179412.670037239, 5180484.630393631, 5180113.903908299, 5180429.842182085, 5180491.132577433, 5179761.673607792, 5179512.217293272], "n": 80};
+let radius = 100;
+
+function distToSegment(px,py,ax,ay,bx,by) {
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  let t=((px-ax)*dx+(py-ay)*dy)/len2;
+  t=Math.max(0,Math.min(1,t));
+  return Math.sqrt((px-(ax+t*dx))**2+(py-(ay+t*dy))**2);
+}
+function minDistToPipe(x,y) {
+  let minD=Infinity;
+  const pipe=D.pipe;
+  for(let i=0;i<pipe.length-1;i++)
+    minD=Math.min(minD,distToSegment(x,y,pipe[i][0],pipe[i][1],pipe[i+1][0],pipe[i+1][1]));
+  return minD;
+}
+
+function render() {
+  const dists = D.bx.map((x,i)=>minDistToPipe(x,D.by[i]));
+  const inside = dists.filter(d=>d<=radius).length;
+
+  const tracePipe={x:D.pipe.map(p=>p[0]),y:D.pipe.map(p=>p[1]),
+    mode:'lines+markers',line:{color:'#aed581',width:4},
+    marker:{size:6,color:'#aed581'},name:'Stormwater pipe'};
+
+  // Buffer polygon (approximate circle around pipe — use convex hull approx)
+  // Simple: draw circles at each vertex and along segments
+  const bufX=[],bufY=[];
+  D.pipe.forEach(pt=>{
+    for(let a=0;a<360;a+=10){
+      bufX.push(pt[0]+radius*Math.cos(a*Math.PI/180));
+      bufY.push(pt[1]+radius*Math.sin(a*Math.PI/180));
+    }
+  });
+
+  const traceIn={x:D.bx.filter((_,i)=>dists[i]<=radius),
+    y:D.by.filter((_,i)=>dists[i]<=radius),
+    mode:'markers',type:'scatter',name:'At-risk buildings',
+    marker:{color:'#ff8a65',size:10,symbol:'square'}};
+  const traceOut={x:D.bx.filter((_,i)=>dists[i]>radius),
+    y:D.by.filter((_,i)=>dists[i]>radius),
+    mode:'markers',type:'scatter',name:'Outside buffer',
+    marker:{color:'#334455',size:8,symbol:'square'}};
+  const traceBuf={x:bufX,y:bufY,mode:'markers',type:'scatter',
+    marker:{color:'rgba(255,150,50,0.08)',size:2},
+    name:'Buffer zone',showlegend:false,hoverinfo:'skip'};
+
+  document.getElementById('buf-stat').textContent =
+    'Buffer radius: '+radius+' m  |  Buildings at risk: '+inside+' / '+D.n;
+
+  const layout={
+    paper_bgcolor:'#161b22',plot_bgcolor:'#1e2530',
+    font:{color:'#c9d1d9'},showlegend:true,
+    legend:{bgcolor:'#161b22',bordercolor:'#30363d',borderwidth:1},
+    xaxis:{title:'Easting (m)',color:'#8b949e',gridcolor:'#21262d',range:[1571700,1574500]},
+    yaxis:{title:'Northing (m)',color:'#8b949e',gridcolor:'#21262d',
+            range:[5179000,5181000],scaleanchor:'x',scaleratio:1},
+    margin:{l:80,r:40,t:20,b:60},height:500
+  };
+  Plotly.react('plot',[traceBuf,traceOut,traceIn,tracePipe],layout,{responsive:true,displayModeBar:false});
+}
+
+const ctrl=document.getElementById('controls');
+const lbl=document.createElement('label');
+lbl.innerHTML='Buffer radius: <span class="val" id="bval">100 m</span>';
+ctrl.appendChild(lbl);
+const sl=document.createElement('input');
+sl.type='range';sl.min=20;sl.max=500;sl.value=100;sl.step=10;
+sl.oninput=()=>{
+  radius=parseInt(sl.value);
+  document.getElementById('bval').textContent=radius+' m';
+  render();
+};
+ctrl.appendChild(sl);
+const stat=document.createElement('div');
+stat.id='buf-stat';
+stat.style='color:#00b4d8;font-weight:bold;margin-top:8px;width:100%';
+document.querySelector('.controls').after(stat);
+render();
+
+</script>
+</body>
+</html>

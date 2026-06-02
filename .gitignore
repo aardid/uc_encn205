@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Large reference material (478 MB)
+GISC101/
+
+# Lecture videos (133 MB)
+Lectures/videos/
+
+# Stats module from other instructor (45 MB)
+2026_lectures_stats_module/
+
+# Old/archive lecture versions
+Lectures/Archive_OldNumbering/
+Lectures/old/
+
+# Generated binary data (rebuild with prepare_*.py scripts)
+Labs/data/*.gpkg
+Labs/data/*.npy
+
+# Anaconda project files
+Labs/anaconda_projects/
+
+# LLM tutor runtime
+llm_tutor/chroma_db/
+llm_tutor/__pycache__/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Large binaries (GitHub 100MB limit)
+*.mp4
+*.mov

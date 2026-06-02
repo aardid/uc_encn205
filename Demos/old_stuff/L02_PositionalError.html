@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L02 — Data Quality: Positional Error Propagation</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1117; color:#e0e6f0;
+         margin:0; padding:20px; }
+  h1   { color:#00b4d8; font-size:1.4em; margin-bottom:4px; }
+  .sub { color:#8899aa; font-size:0.9em; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; align-items:center; }
+  button { background:#0f3460; color:#00b4d8; border:1px solid #00b4d8; border-radius:6px;
+            padding:8px 18px; cursor:pointer; font-size:0.95em; transition:all 0.2s; }
+  button:hover, button.active { background:#00b4d8; color:#0f0f1a; font-weight:bold; }
+  label  { color:#aabbcc; font-size:0.92em; }
+  input[type=range] { accent-color:#00b4d8; width:220px; }
+  .val   { color:#00b4d8; font-weight:bold; min-width:60px; display:inline-block; }
+  #plot  { border-radius:8px; overflow:hidden; }
+  .note  { color:#667788; font-size:0.82em; margin-top:10px; font-style:italic; }
+  .lec-badge { background:#00b4d8; color:#0f0f1a; padding:2px 10px; border-radius:12px;
+                font-size:0.8em; font-weight:bold; margin-right:8px; }
+</style>
+</head>
+<body>
+<span class="lec-badge">LECTURE 2</span>
+<h1>L02 — Data Quality: Positional Error Propagation</h1>
+<div class="sub">Drag the slider to add GPS positional error. Watch how the hazard zone assignment changes — and why this matters for engineering decisions.</div>
+<div class="controls" id="controls"></div>
+<div id="plot"></div>
+<div class="note">ENCN205 | Even small errors change which boreholes are classified as 'in' or 'out' of the hazard zone. Real GPS accuracy varies from +/-2 m (RTK) to +/-25 m (consumer grade).</div>
+<script>
+
+const D = {"tx": [1572576.308289374, 1573279.91879224, 1572938.4092314409, 1573223.465177831, 1573477.9895119965, 1573038.4958704105, 1573001.12046366, 1572572.0511333598, 1572768.4389801018, 1572999.8825008254, 1573179.229996121, 1573303.7390361044, 1572880.9411331485, 1572565.936346906, 1572788.145599308, 1573409.5935277196, 1572713.38535358, 1572952.1239618177, 1573431.206019689, 1572524.8992275503], "ty": [5180100.548917464, 5180450.129500413, 5179730.302879021, 5180048.489919236, 5180409.128374887, 5179633.16944576, 5180023.412580674, 5180250.409859102, 5180169.013240884, 5179967.752859745, 5179704.849090298, 5179990.765889091, 5179872.384689385, 5179977.401154852, 5179865.8903857805, 5180337.917994309, 5180268.647506519, 5179813.994677213, 5180072.625332644, 5179776.049048331], "soil": ["Clay", "Sand", "Clay", "Clay", "Clay", "Sand", "Clay", "Clay", "Gravel", "Clay", "Sand", "Clay", "Silt", "Sand", "Sand", "Sand", "Sand", "Sand", "Clay", "Clay"], "noisy": {"0": {"x": [1572576.308289374, 1573279.91879224, 1572938.4092314409, 1573223.465177831, 1573477.9895119965, 1573038.4958704105, 1573001.12046366, 1572572.0511333598, 1572768.4389801018, 1572999.8825008254, 1573179.229996121, 1573303.7390361044, 1572880.9411331485, 1572565.936346906, 1572788.145599308, 1573409.5935277196, 1572713.38535358, 1572952.1239618177, 1573431.206019689, 1572524.8992275503], "y": [5180100.548917464, 5180450.129500413, 5179730.302879021, 5180048.489919236, 5180409.128374887, 5179633.16944576, 5180023.412580674, 5180250.409859102, 5180169.013240884, 5179967.752859745, 5179704.849090298, 5179990.765889091, 5179872.384689385, 5179977.401154852, 5179865.8903857805, 5180337.917994309, 5180268.647506519, 5179813.994677213, 5180072.625332644, 5179776.049048331]}, "2": {"x": [1572576.0235716887, 1573284.0332357152, 1572938.9757553232, 1573226.1248017875, 1573477.6802682944, 1573038.3578086921, 1573002.6308246301, 1572573.7024266568, 1572768.2128416824, 1572995.146825636, 1573178.8958972557, 1573305.1098320393, 1572880.9881333655, 1572566.848749465, 1572788.6865848722, 1573406.7235114318, 1572715.1509878722, 1572950.96379849, 1573430.202889081, 1572526.081134139], "y": [5180099.0856849635, 5180450.653011336, 5179728.5912878625, 5180048.114867412, 5180408.381402308, 5179632.245503826, 5180021.779648465, 5180250.319612497, 5180169.255896437, 5179969.604765304, 5179703.701450905, 5179990.8712953115, 5179876.7993105585, 5179978.184798591, 5179866.855812636, 5180338.784662351, 5180265.238923131, 5179813.50686108, 5180068.345925062, 5179777.771693637]}, "5": {"x": [1572575.5964951604, 1573290.204900928, 1572939.8255411463, 1573230.1142377222, 1573477.2164027414, 1573038.1507161148, 1573004.8963660854, 1572576.1793666023, 1572767.8736340534, 1572988.0433128518, 1573178.394748958, 1573307.166025942, 1572881.058633691, 1572568.2173533035, 1572789.4980632183, 1573402.4184870003, 1572717.7994393108, 1572949.223553498, 1573428.6981931694, 1572527.8539940226], "y": [5180096.890836212, 5180451.4382777205, 5179726.023901125, 5180047.552289674, 5180407.26094344, 5179630.859590926, 5180019.330250152, 5180250.184242589, 5180169.619879765, 5179972.382623643, 5179701.979991816, 5179991.029404642, 5179883.42124232, 5179979.360264199, 5179868.303952919, 5180340.084664415, 5180260.126048048, 5179812.7751368815, 5180061.926813688, 5179780.355661596]}, "10": {"x": [1572574.884700947, 1573300.4910096158, 1572941.241850852, 1573236.7632976135, 1573476.443293486, 1573037.805561819, 1573008.6722685108, 1572580.3075998449, 1572767.3082880047, 1572976.2041248782, 1573177.5595017949, 1573310.5930157795, 1572881.1761342334, 1572570.498359701, 1572790.8505271287, 1573395.243446281, 1572722.2135250417, 1572946.3231451784, 1573426.1903666495, 1572530.808760495], "y": [5180093.23275496, 5180452.747055027, 5179721.74492323, 5180046.614660113, 5180405.393511992, 5179628.549736093, 5180015.247919631, 5180249.9586260775, 5180170.226518647, 5179977.01238754, 5179699.110893335, 5179991.292920192, 5179894.457795254, 5179981.319373546, 5179870.717520058, 5180342.25133452, 5180251.604589577, 5179811.55559655, 5180051.228294731, 5179784.662274861]}, "25": {"x": [1572572.7493183063, 1573331.3493356796, 1572945.4907799684, 1573256.7104772874, 1573474.1239657204, 1573036.7700989323, 1573019.999975787, 1572592.6922995725, 1572765.6122498594, 1572940.6865609572, 1573175.0537603057, 1573320.8739852922, 1572881.5286358607, 1572577.3413788932, 1572794.9079188595, 1573373.718324123, 1572735.4557822344, 1572937.6219202192, 1573418.6668870903, 1572539.6730599117], "y": [5180082.258511202, 5180456.673386947, 5179708.907989545, 5180043.801771428, 5180399.791217651, 5179621.6201715935, 5180003.0009280685, 5180249.281776539, 5180172.046435292, 5179990.901679234, 5179690.503597891, 5179992.083466843, 5179927.567454058, 5179987.196701588, 5179877.958221474, 5180348.751344837, 5180226.040214164, 5179807.8969755545, 5180019.132737862, 5179797.582114656]}}, "hx": [1572400, 1573600, 1573600, 1572400, 1572400], "hy": [5179400, 5179400, 5180600, 5180600, 5179400], "true_in": 20, "n": 20};
+const scol = {"Gravel":"#ff8a65","Sand":"#ffd54f","Silt":"#81c784","Clay":"#4fc3f7"};
+let sigma = 0;
+
+function inHz(x,y) {
+  return x>=1572400&&x<=1573600&&y>=5179400&&y<=5180600;
+}
+
+function render() {
+  const nd = D.noisy[String(sigma)];
+  const inside = nd.x.filter((x,i)=>inHz(x,nd.y[i])).length;
+  document.getElementById('stat').textContent =
+    sigma===0
+      ? 'True count in hazard zone: ' + D.true_in + ' / ' + D.n
+      : 'Count with +/-'+sigma+' m error: ' + inside + ' / ' + D.n +
+        '  (true = ' + D.true_in + ')';
+
+  const traces = [
+    {x:D.hx, y:D.hy, fill:'toself', fillcolor:'rgba(255,100,50,0.15)',
+      line:{color:'rgba(255,100,50,0.7)',width:2}, mode:'lines',
+      name:'Hazard Zone', hoverinfo:'skip'}
+  ];
+  ['Gravel','Sand','Silt','Clay'].forEach(s => {
+    const idx = D.soil.map((v,i)=>v===s?i:-1).filter(i=>i>=0);
+    traces.push({
+      x: idx.map(i=>nd.x[i]), y: idx.map(i=>nd.y[i]),
+      mode:'markers', type:'scatter', name:s,
+      marker:{color:scol[s], size:10, symbol:'circle',
+               line:{color:'#ffffff',width:1}},
+      hovertemplate: s+'<br>(%{x:.1f}, %{y:.1f})<extra></extra>'
+    });
+  });
+  const layout = {
+    paper_bgcolor:'#161b22', plot_bgcolor:'#1e2530',
+    font:{color:'#c9d1d9'}, showlegend:true,
+    legend:{bgcolor:'#161b22',bordercolor:'#30363d',borderwidth:1},
+    xaxis:{title:'Easting (m)',color:'#8b949e',gridcolor:'#21262d',
+            range:[1572000,1574000]},
+    yaxis:{title:'Northing (m)',color:'#8b949e',gridcolor:'#21262d',
+            range:[5179000,5181000],scaleanchor:'x',scaleratio:1},
+    margin:{l:80,r:40,t:20,b:60}, height:500
+  };
+  Plotly.react('plot', traces, layout, {responsive:true,displayModeBar:false});
+}
+
+// Controls
+const ctrl = document.getElementById('controls');
+const lbl = document.createElement('label');
+lbl.innerHTML = 'Positional error (GPS accuracy): <span class="val" id="sval">0 m</span>';
+ctrl.appendChild(lbl);
+const sl = document.createElement('input');
+sl.type='range'; sl.min=0; sl.max=4; sl.value=0; sl.step=1;
+sl.oninput = () => {
+  const vals = [0,2,5,10,25];
+  sigma = vals[parseInt(sl.value)];
+  document.getElementById('sval').textContent = sigma===0?'0 m (perfect)':'+/-'+sigma+' m';
+  render();
+};
+ctrl.appendChild(sl);
+const stat = document.createElement('div');
+stat.id = 'stat';
+stat.style = 'color:#00b4d8;font-weight:bold;margin-top:6px;width:100%';
+document.querySelector('.controls').after(stat);
+render();
+
+</script>
+</body>
+</html>

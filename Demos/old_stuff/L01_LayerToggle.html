@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L01 — Why Location Matters: Layer Toggle</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1117; color:#e0e6f0;
+         margin:0; padding:20px; }
+  h1   { color:#00b4d8; font-size:1.4em; margin-bottom:4px; }
+  .sub { color:#8899aa; font-size:0.9em; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; align-items:center; }
+  button { background:#0f3460; color:#00b4d8; border:1px solid #00b4d8; border-radius:6px;
+            padding:8px 18px; cursor:pointer; font-size:0.95em; transition:all 0.2s; }
+  button:hover, button.active { background:#00b4d8; color:#0f0f1a; font-weight:bold; }
+  label  { color:#aabbcc; font-size:0.92em; }
+  input[type=range] { accent-color:#00b4d8; width:220px; }
+  .val   { color:#00b4d8; font-weight:bold; min-width:60px; display:inline-block; }
+  #plot  { border-radius:8px; overflow:hidden; }
+  .note  { color:#667788; font-size:0.82em; margin-top:10px; font-style:italic; }
+  .lec-badge { background:#00b4d8; color:#0f0f1a; padding:2px 10px; border-radius:12px;
+                font-size:0.8em; font-weight:bold; margin-right:8px; }
+</style>
+</head>
+<body>
+<span class="lec-badge">LECTURE 1</span>
+<h1>L01 — Why Location Matters: Layer Toggle</h1>
+<div class="sub">Toggle spatial layers on/off. How does your ability to answer engineering questions change as layers are removed?</div>
+<div class="controls" id="controls"></div>
+<div id="plot"></div>
+<div class="note">ENCN205 | Each layer represents a different spatial dataset. Together they enable spatial reasoning that no table alone can provide.</div>
+<script>
+
+const D = {"bx": [1572749.0802376948, 1573901.4286128199, 1573463.9878836228, 1573197.316968394, 1572312.0372808848, 1572311.9890406723, 1572116.1672243364, 1573732.3522915498, 1573202.2300234863, 1573416.1451555921, 1572041.1689885915, 1573939.819704324, 1573664.8852816008, 1572424.6782213566, 1572363.6499344143, 1572366.809019707, 1572608.4844859191, 1573049.5128632644, 1572863.8900372842, 1572582.4582803962, 1573223.7057894447, 1572278.9877213042, 1572584.2892970704, 1572732.7236865873, 1572912.139968434, 1573570.351922786, 1572399.3475643168, 1573028.4688768273, 1573184.8291377241, 1572092.90082544, 1573215.089703803, 1572341.0482473746, 1572130.1031859706, 1573897.7710745067, 1573931.264066149, 1573616.794696233, 1572609.2275383468, 1572195.3442280127, 1573368.4660530244, 1572880.3049874792, 1572244.0764696896, 1572990.3538202224, 1572068.7770422304, 1573818.6408041576, 1572517.5599632, 1573325.044568708, 1572623.4221521788, 1573040.1360423556, 1573093.4205586866, 1572369.708911051, 1573939.169255529, 1573550.2656467222, 1573878.9978831285, 1573789.6547008553, 1573195.799957622, 1573843.7484700463, 1572176.9850041037, 1572391.9657248382, 1572090.454577821, 1572650.6606615265, 1572777.3545793789, 1572542.6980635477, 1573657.4750183038, 1572713.506653387, 1572561.8690193747, 1573085.3921663165, 1572281.8484499496, 1573604.393961508, 1572149.1012873596, 1573973.773873201, 1573544.4895385932, 1572397.4313630683, 1572011.0442342472, 1573630.9228569097, 1573413.7146876953, 1573458.014336082, 1573542.5406933718, 1572148.0893034681, 1572716.9314570886, 1572231.7381190502, 1573726.206851751, 1573246.5962536552, 1572661.7960497052, 1572127.116700572, 1572621.9646434314, 1572650.3666440535, 1573459.212356676, 1573275.1149427104, 1573774.4254851528, 1572944.4298503238, 1572239.1884918767, 1573426.4895744459, 1573521.5700972339, 1573122.554395139, 1573541.934359909, 1572987.5911927288, 1573045.465658764, 1572855.082036717, 1572050.8382534883, 1572215.7828539866, 1572062.8583713735, 1573272.8208225276, 1572628.7119621527, 1573017.1413823294, 1573815.1329478521, 1572498.5844582978, 1572820.7658460713, 1573511.102277086, 1572457.5963309833, 1572153.9598196575, 1572579.5029058275, 1572322.442574508, 1573859.3953046852, 1573616.240759129, 1573266.807513021, 1573742.9211803754, 1573607.3441537982, 1572373.1401177722, 1573785.11799698, 1573078.6844838313], "by": [5180614.880310328, 5180792.182599847, 5179636.0069499435, 5179220.103849055, 5179455.870325084, 5179854.215577252, 5180636.029531845, 5180721.461166513, 5179013.904261062, 5180021.494605155, 5179834.822006297, 5179444.2156209415, 5179239.730734668, 5179675.230342807, 5180885.819407825, 5179646.405864041, 5180037.581243487, 5180406.03791779, 5179727.259204758, 5180943.564165442, 5180924.894589884, 5179503.564591651, 5179994.497011784, 5179601.756619633, 5179569.680988755, 5179073.773894709, 5180219.12866796, 5180005.358046458, 5179102.9575025, 5179557.292928473, 5180816.531771934, 5179479.123781334, 5179289.7897441825, 5179978.905520556, 5180971.300908221, 5179484.110543023, 5180344.271094812, 5180523.239230657, 5179475.275087985, 5180456.4326972235, 5179735.566265439, 5180264.611661187, 5180267.059421522, 5180071.54936815, 5179180.579540109, 5180670.604991178, 5179641.560129943, 5179373.0370208, 5179081.55028311, 5180181.785886376, 5180355.128723685, 5179033.175657855, 5180024.186116599, 5179452.991550396, 5180290.345580819, 5179348.73285801, 5180381.875476205, 5179773.470692601, 5180873.459977473, 5179275.041888292, 5179682.1327021, 5179226.947042481, 5180849.387236557, 5180754.678706762, 5179515.8832554305, 5180319.968092068, 5180634.444400403, 5180110.401623199, 5180059.301156712, 5179483.704581801, 5179186.205535612, 5180794.431515907, 5180800.8361143265, 5180266.202914546, 5179678.059582097, 5179698.419149226, 5180451.911357741, 5180794.220519905, 5180774.17284853, 5180559.751091715, 5180284.063292309, 5179168.27992999, 5179323.257428189, 5180797.108377054, 5180212.858119319, 5179018.394103234, 5179202.943085732, 5180327.003538216, 5179010.123167693, 5179321.616102835, 5180097.467578733, 5180383.790395386, 5180303.922519005, 5179448.538618921, 5180424.358442695, 5179474.498174993, 5179650.799396318, 5180492.9828102365, 5180299.265798095, 5180698.446820988, 5180315.225784601, 5180136.617206671, 5179187.349535656, 5179735.431606119, 5179530.404735363, 5179487.979286758, 5180946.021109505, 5179786.195449334, 5180784.093110355, 5180262.277251994, 5180589.622607083, 5180005.274186211, 5180153.807769253, 5179985.035387638, 5179390.485975596, 5180444.904230523, 5179561.544724882, 5179048.631932863, 5180290.944591815, 5179354.221358814], "btype": ["Commercial", "Residential", "Commercial", "Residential", "Commercial", "Industrial", "Residential", "Residential", "Residential", "Residential", "Commercial", "Residential", "Industrial", "Industrial", "Residential", "Industrial", "Residential", "Residential", "Industrial", "Residential", "Industrial", "Commercial", "Residential", "Commercial", "Industrial", "Commercial", "Commercial", "Industrial", "Commercial", "Commercial", "Industrial", "Commercial", "Industrial", "Commercial", "Industrial", "Industrial", "Commercial", "Commercial", "Commercial", "Residential", "Residential", "Residential", "Industrial", "Commercial", "Industrial", "Residential", "Commercial", "Industrial", "Commercial", "Industrial", "Commercial", "Residential", "Residential", "Commercial", "Industrial", "Residential", "Residential", "Residential", "Commercial", "Commercial", "Industrial", "Industrial", "Industrial", "Commercial", "Commercial", "Industrial", "Industrial", "Commercial", "Industrial", "Residential", "Commercial", "Industrial", "Commercial", "Residential", "Commercial", "Commercial", "Commercial", "Commercial", "Residential", "Commercial", "Commercial", "Industrial", "Commercial", "Industrial", "Residential", "Residential", "Residential", "Residential", "Industrial", "Commercial", "Residential", "Commercial", "Industrial", "Industrial", "Industrial", "Residential", "Commercial", "Commercial", "Commercial", "Industrial", "Residential", "Industrial", "Industrial", "Commercial", "Industrial", "Commercial", "Residential", "Commercial", "Residential", "Commercial", "Industrial", "Industrial", "Residential", "Residential", "Residential", "Commercial", "Commercial", "Residential", "Industrial", "Commercial"], "px0": [1572100, 1572500, 1573000, 1573500, 1573800], "px1": [1572500, 1573000, 1573500, 1573800, 1574000], "py0": [5180200, 5180000, 5179800, 5179600, 5180100], "py1": [5180000, 5179800, 5179600, 5180100, 5180300], "hx": [1572300, 1573700, 1573700, 1572300, 1572300], "hy": [5179300, 5179300, 5180600, 5180600, 5179300], "bhx": [1572607.6385105676, 1572359.5845931382, 1572510.8721950825, 1573788.8437954774, 1573285.0600095338, 1573078.3836376253, 1573317.0892584503, 1572940.6439277525, 1573441.066838155, 1572281.117417076, 1573162.26325784, 1572469.6989609923, 1572404.2799012696, 1572781.1954334178, 1572356.058411883], "bhy": [5179350.651181229, 5179698.261295026, 5180767.216845795, 5179480.528431823, 5179227.457762931, 5180421.383076807, 5180491.060763281, 5179754.086913743, 5179943.478100703, 5180239.637892229, 5179276.894278715, 5180718.633170546, 5180618.688619677, 5179617.429797347, 5179224.487264465], "bhwt": [7.567336002516639, 4.756759245449185, 5.005953414600406, 5.9457645010879165, 5.50303256853444, 7.635295429644922, 7.637635381313588, 7.136793068107525, 5.6366233833990735, 6.706170415435598, 5.901594225489381, 5.2268857708675664, 2.3352522960204163, 6.772827148784019, 6.8341565923357095]};
+const colours = {"Residential":"#4fc3f7","Commercial":"#ff8a65","Industrial":"#aed581"};
+const state = {buildings:true, hazard:true, pipes:true, boreholes:true};
+
+function buildTraces() {
+  const traces = [];
+  if (state.buildings) {
+    ['Residential','Commercial','Industrial'].forEach(t => {
+      const idx = D.btype.map((v,i)=>v===t?i:-1).filter(i=>i>=0);
+      traces.push({
+        x: idx.map(i=>D.bx[i]), y: idx.map(i=>D.by[i]),
+        mode:'markers', type:'scatter', name:t,
+        marker:{color:colours[t], size:7, symbol:'square'},
+        hovertemplate: t + '<br>(%{x:.0f}, %{y:.0f})<extra></extra>'
+      });
+    });
+  }
+  if (state.hazard) {
+    traces.push({
+      x: D.hx, y: D.hy, fill:'toself', fillcolor:'rgba(255,100,50,0.18)',
+      line:{color:'rgba(255,100,50,0.7)',width:2}, mode:'lines',
+      name:'Flood Hazard Zone', hoverinfo:'skip'
+    });
+  }
+  if (state.pipes) {
+    for (let i=0; i<D.px0.length; i++) {
+      traces.push({
+        x:[D.px0[i],D.px1[i]], y:[D.py0[i],D.py1[i]],
+        mode:'lines', line:{color:'#aed581',width:3},
+        name: i===0?'Stormwater Pipe':'', showlegend:i===0,
+        hoverinfo:'skip'
+      });
+    }
+  }
+  if (state.boreholes) {
+    traces.push({
+      x: D.bhx, y: D.bhy, mode:'markers', type:'scatter', name:'Borehole',
+      marker:{color:D.bhwt, colorscale:'Blues', size:10, symbol:'diamond',
+               colorbar:{title:'Water Table<br>Depth (m)', thickness:12},
+               showscale:true, cmin:1.5, cmax:8},
+      text: D.bhwt.map(v=>'WT depth: '+v.toFixed(1)+' m'),
+      hovertemplate:'%{text}<extra>Borehole</extra>'
+    });
+  }
+  return traces;
+}
+
+const layout = {
+  paper_bgcolor:'#161b22', plot_bgcolor:'#1e2530',
+  font:{color:'#c9d1d9'}, showlegend:true,
+  legend:{bgcolor:'#161b22',bordercolor:'#30363d',borderwidth:1},
+  xaxis:{title:'Easting (NZTM2000)',color:'#8b949e',gridcolor:'#21262d'},
+  yaxis:{title:'Northing (NZTM2000)',color:'#8b949e',gridcolor:'#21262d',
+          scaleanchor:'x',scaleratio:1},
+  margin:{l:80,r:40,t:20,b:60}, height:520
+};
+const config = {responsive:true, displayModeBar:false};
+
+function render() {
+  Plotly.react('plot', buildTraces(), layout, config);
+}
+
+// Build controls
+const ctrl = document.getElementById('controls');
+['buildings','hazard','pipes','boreholes'].forEach(layer => {
+  const btn = document.createElement('button');
+  btn.textContent = layer.charAt(0).toUpperCase()+layer.slice(1);
+  btn.className = 'active';
+  btn.onclick = () => {
+    state[layer] = !state[layer];
+    btn.className = state[layer] ? 'active' : '';
+    render();
+  };
+  ctrl.appendChild(btn);
+});
+
+render();
+
+</script>
+</body>
+</html>
